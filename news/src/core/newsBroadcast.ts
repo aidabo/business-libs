@@ -14,7 +14,8 @@ export type NewsBroadcastArtifact = {
   metadata?: Record<string, unknown> | null;
   /**
    * Phone-sized 1080x1920 sibling of the resolved landscape rendition. Only set
-   * by `resolveBroadcastArtifact` when one is known; absent otherwise.
+   * by `resolveBroadcastArtifact` when one is known; absent otherwise. For a lipsync
+   * selection it is a name-derived candidate: verify it exists before publishing it.
    */
   portraitVideoUrl?: string;
 };
@@ -76,12 +77,19 @@ export function portraitSiblingName(itemKey: string, name: string): string | nul
   return null;
 }
 
-/** Same substitution on a storage URL: only the last path segment changes (same job folder). */
-function portraitSiblingUrl(itemKey: string, storageUrl: string): string | null {
-  const match = /^(.*\/)([^/?#]+)([?#].*)?$/.exec(storageUrl);
-  if (!match) return null;
-  const sibling = portraitSiblingName(itemKey, decodeURIComponent(match[2]));
-  return sibling ? `${match[1]}${encodeURIComponent(sibling)}${match[3] || ""}` : null;
+/**
+ * Same substitution on the selected storage URL: only the last path segment changes (same job
+ * folder). The segment must be exactly the selected (validated) name, so nothing is decoded; a
+ * query/fragment (e.g. a signature for the landscape file) is cut first and not copied.
+ */
+function portraitSiblingUrl(itemKey: string, name: string, storageUrl: string): string | null {
+  const sibling = portraitSiblingName(itemKey, name);
+  if (!sibling) return null;
+  const cut = storageUrl.search(/[?#]/);
+  const path = cut < 0 ? storageUrl : storageUrl.slice(0, cut);
+  const slash = path.lastIndexOf("/");
+  if (slash < 0 || path.slice(slash + 1) !== name) return null;
+  return `${path.slice(0, slash + 1)}${sibling}`;
 }
 
 /** Portrait sibling for an explicit selection (see plan 4.1). `artifacts` is ONE job's artifacts. */
@@ -94,10 +102,15 @@ function selectedPortraitUrl(
   const storageUrl = text(selection.storage_url);
   const rendition = broadcastRenditionOf(itemKey, name);
   // Lipsync outputs live in the apply job, which readers never see: derive the sibling from the
-  // selected URL. Callers must confirm it exists (HEAD) before showing it.
-  if (rendition === "photo-slideshow-lipsync") return portraitSiblingUrl(itemKey, storageUrl);
+  // selected URL. This is only a CANDIDATE — core stays synchronous and does no network I/O.
+  // Any caller that publishes `portraitVideoUrl` must confirm the file exists first, as
+  // jibunsee-react apps/host `loadAudio` (confirmPortraitVideos, HEAD) does; on failure it drops
+  // the key so readers fall back to the landscape broadcast.
+  if (rendition === "photo-slideshow-lipsync") return portraitSiblingUrl(itemKey, name, storageUrl);
   if (rendition !== "photo-slideshow-static") return null;
   // Static photo broadcast: only from the same news-read job that holds the selected artifact.
+  // The worker always writes the portrait sibling as `adoption: "draft"` (like the landscape one);
+  // adopting the landscape file adopts its sibling, so draft is intentionally not filtered here.
   const ownsSelection = artifacts.some((artifact) =>
     artifact && artifact.kind === "video" && text(artifact.name) === name && text(artifact.storageUrl) === storageUrl,
   );
