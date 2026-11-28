@@ -14,8 +14,8 @@ export type NewsBroadcastArtifact = {
   metadata?: Record<string, unknown> | null;
   /**
    * Phone-sized 1080x1920 sibling of the resolved landscape rendition — a CANDIDATE only.
-   * Core never sets `portraitVideoUrl`: the caller that publishes (apps/host `loadAudio`)
-   * decides, and only it sets `portraitVideoUrl` on the entry it serves.
+   * `audioEntriesFromJobs` never sets `portraitVideoUrl`; `promotePortraitCandidates`
+   * (called by the publishing server) does.
    */
   portraitCandidateUrl?: string;
   /**

@@ -86,6 +86,19 @@ export type NewsAudioEntryDraft = Omit<NewsAudioEntry, "portraitVideoUrl" | "por
   portraitCandidateSource?: PortraitCandidateSource;
 };
 
+/** A verify that throws or rejects means "not verified": only that portrait is dropped. */
+async function verifySafely(
+  verify: (url: string, entry: NewsAudioEntryDraft) => Promise<boolean> | boolean,
+  url: string,
+  draft: NewsAudioEntryDraft,
+): Promise<boolean> {
+  try {
+    return (await verify(url, draft)) === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Drafts → served entries. Always strips the candidate fields. An "artifact" candidate (a
  * published artifact listed in the same job as the selected landscape file) is accepted; a
@@ -100,7 +113,7 @@ export async function promotePortraitCandidates(
     const { portraitCandidateUrl: candidate, portraitCandidateSource: source, ...entry } = draft;
     if (!candidate) return entry;
     if (source === "artifact") return { ...entry, portraitVideoUrl: candidate };
-    if (source === "derived" && (await verify(candidate, draft)) === true) return { ...entry, portraitVideoUrl: candidate };
+    if (source === "derived" && (await verifySafely(verify, candidate, draft))) return { ...entry, portraitVideoUrl: candidate };
     return entry;
   }));
 }
@@ -332,8 +345,9 @@ function text(value: unknown): string | null {
 }
 
 /**
- * The broadcast entry sets `avatar`, and carries `portraitVideoUrl` only when the entry has one —
- * core never sets it; only `promotePortraitCandidates` (called by the publishing server) does.
+ * The broadcast entry sets `avatar`, and carries `portraitVideoUrl` only when the entry has one.
+ * `audioEntriesFromJobs` never sets `portraitVideoUrl`; `promotePortraitCandidates`
+ * (called by the publishing server) does.
  */
 function withAvatar(current: NewsAudioTrack, entry: NewsAudioEntry): NewsAudioTrack {
   const { portraitVideoUrl: _previous, ...rest } = current;
