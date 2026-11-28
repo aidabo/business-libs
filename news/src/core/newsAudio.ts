@@ -43,6 +43,8 @@ export type NewsAudioTrack = {
   video: string | null;
   /** Self-hosted presenter broadcast URL. */
   avatar?: string | null;
+  /** Portrait (1080x1920) sibling of `avatar`. Absent when there is none. */
+  portraitVideoUrl?: string;
 };
 
 /**
@@ -58,6 +60,8 @@ export type NewsAudioEntry = {
   /** 記事の slug（成果物の名前から落としたもの）。id が無い行のために持つ。 */
   slug: string | null;
   avatar?: boolean;
+  /** Only on the broadcast (avatar) entry, only when a portrait sibling is known. Never null. */
+  portraitVideoUrl?: string;
 };
 
 export type { NewsBroadcastSelection } from "./newsBroadcast";
@@ -120,6 +124,7 @@ export function audioEntriesFromJobs(
 ): NewsAudioEntry[] {
   const out: NewsAudioEntry[] = [];
   const seen = new Set<string>();
+  const broadcastEntries = new Map<string, NewsAudioEntry>();
   if (!Array.isArray(jobs)) return out;
 
   for (const job of jobs) {
@@ -161,9 +166,18 @@ export function audioEntriesFromJobs(
       const broadcastUrl = mediaUrl(broadcast?.storageUrl);
       if (broadcastUrl !== null) {
         const mark = `${slug}\nvideo\navatar`;
+        const portraitVideoUrl = mediaUrl(broadcast?.portraitVideoUrl);
         if (!seen.has(mark)) {
           seen.add(mark);
-          out.push({kind: "video", url: broadcastUrl, postId, slug, avatar: true});
+          const entry: NewsAudioEntry = {kind: "video", url: broadcastUrl, postId, slug, avatar: true};
+          if (portraitVideoUrl !== null) entry.portraitVideoUrl = portraitVideoUrl;
+          broadcastEntries.set(mark, entry);
+          out.push(entry);
+        } else if (portraitVideoUrl !== null) {
+          // The same selection resolves in every job, but only the job that owns the selected
+          // artifact knows its portrait sibling (often an older job): attach it to the entry.
+          const entry = broadcastEntries.get(mark);
+          if (entry && entry.url === broadcastUrl && entry.portraitVideoUrl === undefined) entry.portraitVideoUrl = portraitVideoUrl;
         }
       }
     }
@@ -269,6 +283,12 @@ function text(value: unknown): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
+/** The broadcast entry sets `avatar` and, only when known, its `portraitVideoUrl`. */
+function withAvatar(current: NewsAudioTrack, entry: NewsAudioEntry): NewsAudioTrack {
+  const { portraitVideoUrl: _previous, ...rest } = current;
+  return entry.portraitVideoUrl ? { ...rest, avatar: entry.url, portraitVideoUrl: entry.portraitVideoUrl } : { ...rest, avatar: entry.url };
+}
+
 /** 行の並びから、記事 id / slug → 成果物 の索引を作る。 */
 export function indexAudioEntries(entries: NewsAudioEntry[]): NewsAudioIndex {
   const byPostId = new Map<string, NewsAudioTrack>();
@@ -284,14 +304,14 @@ export function indexAudioEntries(entries: NewsAudioEntry[]): NewsAudioIndex {
       put(byPostId, entry.postId, entry.kind, entry.url);
       if (entry.avatar) {
         const current = byPostId.get(entry.postId) ?? { voice: null, video: null };
-        byPostId.set(entry.postId, { ...current, avatar: entry.url });
+        byPostId.set(entry.postId, withAvatar(current, entry));
       }
     }
     if (entry.slug !== null) {
       put(bySlug, entry.slug, entry.kind, entry.url);
       if (entry.avatar) {
         const current = bySlug.get(entry.slug) ?? { voice: null, video: null };
-        bySlug.set(entry.slug, { ...current, avatar: entry.url });
+        bySlug.set(entry.slug, withAvatar(current, entry));
       }
     }
   }
