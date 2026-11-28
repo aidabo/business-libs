@@ -13,12 +13,20 @@ export type NewsBroadcastArtifact = {
   storageUrl?: unknown;
   metadata?: Record<string, unknown> | null;
   /**
-   * Phone-sized 1080x1920 sibling of the resolved landscape rendition. Only set
-   * by `resolveBroadcastArtifact` when one is known; absent otherwise. For a lipsync
-   * selection it is a name-derived candidate: verify it exists before publishing it.
+   * Phone-sized 1080x1920 sibling of the resolved landscape rendition — a CANDIDATE only.
+   * Core never sets `portraitVideoUrl`: the caller that publishes (apps/host `loadAudio`)
+   * decides, and only it sets `portraitVideoUrl` on the entry it serves.
    */
-  portraitVideoUrl?: string;
+  portraitCandidateUrl?: string;
+  /**
+   * Where the candidate came from: "artifact" = a published artifact listed in the same
+   * news-read job as the selected landscape file; "derived" = built from the selected lipsync
+   * URL by name (plan 4.1), not known to exist — the caller must check it before publishing.
+   */
+  portraitCandidateSource?: PortraitCandidateSource;
 };
+
+export type PortraitCandidateSource = "artifact" | "derived";
 
 export type NewsBroadcastSelection = {
   post_id: string;
@@ -92,21 +100,22 @@ function portraitSiblingUrl(itemKey: string, name: string, storageUrl: string): 
   return `${path.slice(0, slash + 1)}${sibling}`;
 }
 
-/** Portrait sibling for an explicit selection (see plan 4.1). `artifacts` is ONE job's artifacts. */
-function selectedPortraitUrl(
+/** Portrait sibling candidate for an explicit selection (plan 4.1). `artifacts` is ONE job's artifacts. */
+function selectedPortraitCandidate(
   itemKey: string,
   selection: NewsBroadcastSelection,
   artifacts: NewsBroadcastArtifact[],
-): string | null {
+): { url: string; source: PortraitCandidateSource } | null {
   const name = text(selection.name);
   const storageUrl = text(selection.storage_url);
   const rendition = broadcastRenditionOf(itemKey, name);
   // Lipsync outputs live in the apply job, which readers never see: derive the sibling from the
-  // selected URL. This is only a CANDIDATE — core stays synchronous and does no network I/O.
-  // Any caller that publishes `portraitVideoUrl` must confirm the file exists first, as
-  // jibunsee-react apps/host `loadAudio` (confirmPortraitVideos, HEAD) does; on failure it drops
-  // the key so readers fall back to the landscape broadcast.
-  if (rendition === "photo-slideshow-lipsync") return portraitSiblingUrl(itemKey, name, storageUrl);
+  // selected URL. Core stays synchronous and does no network I/O, so this is "derived": the
+  // publishing caller (apps/host loadAudio) checks it exists before it becomes portraitVideoUrl.
+  if (rendition === "photo-slideshow-lipsync") {
+    const url = portraitSiblingUrl(itemKey, name, storageUrl);
+    return url ? { url, source: "derived" } : null;
+  }
   if (rendition !== "photo-slideshow-static") return null;
   // Static photo broadcast: only from the same news-read job that holds the selected artifact.
   // The worker always writes the portrait sibling as `adoption: "draft"` (like the landscape one);
@@ -119,7 +128,7 @@ function selectedPortraitUrl(
   const portrait = artifacts.find((artifact) =>
     artifact && artifact.kind === "video" && text(artifact.name) === sibling && Boolean(text(artifact.storageUrl)),
   );
-  return portrait ? text(portrait.storageUrl) : null;
+  return portrait ? { url: text(portrait.storageUrl), source: "artifact" } : null;
 }
 
 /** Resolve the public rendition: explicit Post selection first, legacy avatar fallback second. */
@@ -135,13 +144,13 @@ export function resolveBroadcastArtifact(
     Boolean(text(selection.storage_url)),
   );
   if (selected) {
-    const portraitVideoUrl = selectedPortraitUrl(itemKey, selected, Array.isArray(artifacts) ? artifacts : []);
+    const portrait = selectedPortraitCandidate(itemKey, selected, Array.isArray(artifacts) ? artifacts : []);
     return {
       kind: "video",
       name: selected.name || selected.item_key || itemKey,
       storageUrl: selected.storage_url,
       metadata: {selected: true, adoption: "selected", rendition: selected.rendition || null},
-      ...(portraitVideoUrl ? {portraitVideoUrl} : {}),
+      ...(portrait ? {portraitCandidateUrl: portrait.url, portraitCandidateSource: portrait.source} : {}),
     };
   }
 

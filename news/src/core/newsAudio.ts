@@ -31,7 +31,7 @@
 // どちらもサーバー側で取得し、既存の公開記事確認後に画面へ渡す。
 
 import { stemOf, type ReadJob } from "./newsReadIndex";
-import { isBroadcastArtifact, resolveBroadcastArtifact, type NewsBroadcastSelection } from "./newsBroadcast";
+import { isBroadcastArtifact, resolveBroadcastArtifact, type NewsBroadcastSelection, type PortraitCandidateSource } from "./newsBroadcast";
 import type { NewsPost as Post } from "./post";
 import { artifactUrl } from "./artifactUrl";
 
@@ -60,8 +60,16 @@ export type NewsAudioEntry = {
   /** 記事の slug（成果物の名前から落としたもの）。id が無い行のために持つ。 */
   slug: string | null;
   avatar?: boolean;
-  /** Only on the broadcast (avatar) entry, only when a portrait sibling is known. Never null. */
+  /**
+   * Portrait (1080x1920) sibling that readers may play. **Never set by core** — only the
+   * publishing caller (apps/host `loadAudio`) sets it after deciding the candidate below is real.
+   * The API, article and UI read only this field.
+   */
   portraitVideoUrl?: string;
+  /** Unverified portrait candidate from core (broadcast entry only). Callers must not serve it. */
+  portraitCandidateUrl?: string;
+  /** "artifact" = published artifact of the same job; "derived" = name-derived, existence unknown. */
+  portraitCandidateSource?: PortraitCandidateSource;
 };
 
 export type { NewsBroadcastSelection } from "./newsBroadcast";
@@ -166,18 +174,25 @@ export function audioEntriesFromJobs(
       const broadcastUrl = mediaUrl(broadcast?.storageUrl);
       if (broadcastUrl !== null) {
         const mark = `${slug}\nvideo\navatar`;
-        const portraitVideoUrl = mediaUrl(broadcast?.portraitVideoUrl);
+        const candidateUrl = mediaUrl(broadcast?.portraitCandidateUrl);
+        const candidateSource = broadcast?.portraitCandidateSource;
         if (!seen.has(mark)) {
           seen.add(mark);
           const entry: NewsAudioEntry = {kind: "video", url: broadcastUrl, postId, slug, avatar: true};
-          if (portraitVideoUrl !== null) entry.portraitVideoUrl = portraitVideoUrl;
+          if (candidateUrl !== null && candidateSource) {
+            entry.portraitCandidateUrl = candidateUrl;
+            entry.portraitCandidateSource = candidateSource;
+          }
           broadcastEntries.set(mark, entry);
           out.push(entry);
-        } else if (portraitVideoUrl !== null) {
+        } else if (candidateUrl !== null && candidateSource) {
           // The same selection resolves in every job, but only the job that owns the selected
           // artifact knows its portrait sibling (often an older job): attach it to the entry.
           const entry = broadcastEntries.get(mark);
-          if (entry && entry.url === broadcastUrl && entry.portraitVideoUrl === undefined) entry.portraitVideoUrl = portraitVideoUrl;
+          if (entry && entry.url === broadcastUrl && entry.portraitCandidateUrl === undefined) {
+            entry.portraitCandidateUrl = candidateUrl;
+            entry.portraitCandidateSource = candidateSource;
+          }
         }
       }
     }
