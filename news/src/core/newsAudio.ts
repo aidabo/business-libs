@@ -86,12 +86,6 @@ export type NewsAudioEntryDraft = Omit<NewsAudioEntry, "portraitVideoUrl" | "por
   portraitCandidateSource?: PortraitCandidateSource;
 };
 
-/**
- * Drafts → served entries. Always strips the candidate fields. An "artifact" candidate (a
- * published artifact listed in the same job as the selected landscape file) is accepted; a
- * "derived" one only when `verify(url, entry)` says it is real. Core does no I/O: the caller
- * injects `verify` (apps/host `loadAudio`: restricted HEAD).
- */
 /** A verify that throws or rejects means "not verified": only that portrait is dropped. */
 async function verifySafely(
   verify: (url: string, entry: NewsAudioEntryDraft) => Promise<boolean> | boolean,
@@ -105,6 +99,12 @@ async function verifySafely(
   }
 }
 
+/**
+ * Drafts → served entries. Always strips the candidate fields. An "artifact" candidate (a
+ * published artifact listed in the same job as the selected landscape file) is accepted; a
+ * "derived" one only when `verify(url, entry)` says it is real. Core does no I/O: the caller
+ * injects `verify` (apps/host `loadAudio`: restricted HEAD).
+ */
 export async function promotePortraitCandidates(
   drafts: NewsAudioEntryDraft[],
   verify: (url: string, entry: NewsAudioEntryDraft) => Promise<boolean> | boolean,
