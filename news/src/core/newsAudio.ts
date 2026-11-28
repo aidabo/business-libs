@@ -61,16 +61,49 @@ export type NewsAudioEntry = {
   slug: string | null;
   avatar?: boolean;
   /**
-   * Portrait (1080x1920) sibling that readers may play. **Never set by core** — only the
-   * publishing caller (apps/host `loadAudio`) sets it after deciding the candidate below is real.
+   * Portrait (1080x1920) sibling that readers may play. Set only by `promotePortraitCandidates`.
    * The API, article and UI read only this field.
    */
   portraitVideoUrl?: string;
-  /** Unverified portrait candidate from core (broadcast entry only). Callers must not serve it. */
+  /**
+   * A served entry never carries candidate fields. `never` makes a raw `NewsAudioEntryDraft`
+   * (from `audioEntriesFromJobs`) fail to type-check where a served entry is expected
+   * (`indexAudioEntries`, the API) — it must go through `promotePortraitCandidates` first.
+   */
+  portraitCandidateUrl?: never;
+  portraitCandidateSource?: never;
+};
+
+/**
+ * What `audioEntriesFromJobs` returns: an entry plus an UNVERIFIED portrait candidate on the
+ * broadcast row. Internal to the server; turn it into `NewsAudioEntry` with
+ * `promotePortraitCandidates` before indexing or serving.
+ */
+export type NewsAudioEntryDraft = Omit<NewsAudioEntry, "portraitVideoUrl" | "portraitCandidateUrl" | "portraitCandidateSource"> & {
+  /** Portrait candidate (broadcast entry only). */
   portraitCandidateUrl?: string;
-  /** "artifact" = published artifact of the same job; "derived" = name-derived, existence unknown. */
+  /** "artifact" = published artifact of the same news-read job; "derived" = name-derived, existence unknown. */
   portraitCandidateSource?: PortraitCandidateSource;
 };
+
+/**
+ * Drafts → served entries. Always strips the candidate fields. An "artifact" candidate (a
+ * published artifact listed in the same job as the selected landscape file) is accepted; a
+ * "derived" one only when `verify(url, entry)` says it is real. Core does no I/O: the caller
+ * injects `verify` (apps/host `loadAudio`: restricted HEAD).
+ */
+export async function promotePortraitCandidates(
+  drafts: NewsAudioEntryDraft[],
+  verify: (url: string, entry: NewsAudioEntryDraft) => Promise<boolean> | boolean,
+): Promise<NewsAudioEntry[]> {
+  return Promise.all(drafts.map(async (draft) => {
+    const { portraitCandidateUrl: candidate, portraitCandidateSource: source, ...entry } = draft;
+    if (!candidate) return entry;
+    if (source === "artifact") return { ...entry, portraitVideoUrl: candidate };
+    if (source === "derived" && (await verify(candidate, draft)) === true) return { ...entry, portraitVideoUrl: candidate };
+    return entry;
+  }));
+}
 
 export type { NewsBroadcastSelection } from "./newsBroadcast";
 
@@ -129,10 +162,10 @@ export function mediaUrl(value: unknown): string | null {
 export function audioEntriesFromJobs(
   jobs: ReadJob[] | null | undefined,
   selections: NewsBroadcastSelection[] = [],
-): NewsAudioEntry[] {
-  const out: NewsAudioEntry[] = [];
+): NewsAudioEntryDraft[] {
+  const out: NewsAudioEntryDraft[] = [];
   const seen = new Set<string>();
-  const broadcastEntries = new Map<string, NewsAudioEntry>();
+  const broadcastEntries = new Map<string, NewsAudioEntryDraft>();
   if (!Array.isArray(jobs)) return out;
 
   for (const job of jobs) {
@@ -178,7 +211,7 @@ export function audioEntriesFromJobs(
         const candidateSource = broadcast?.portraitCandidateSource;
         if (!seen.has(mark)) {
           seen.add(mark);
-          const entry: NewsAudioEntry = {kind: "video", url: broadcastUrl, postId, slug, avatar: true};
+          const entry: NewsAudioEntryDraft = {kind: "video", url: broadcastUrl, postId, slug, avatar: true};
           if (candidateUrl !== null && candidateSource) {
             entry.portraitCandidateUrl = candidateUrl;
             entry.portraitCandidateSource = candidateSource;
@@ -231,7 +264,7 @@ export type PublishedPost = { id?: unknown; slug?: unknown };
  *
  * 片方だけでも残れば確認できる（id が無い古い行は slug で引く）。
  */
-export function articleKeysOf(entries: NewsAudioEntry[]): { ids: string[]; slugs: string[] } {
+export function articleKeysOf(entries: ReadonlyArray<Pick<NewsAudioEntry, "postId" | "slug">>): { ids: string[]; slugs: string[] } {
   const ids = new Set<string>();
   const slugs = new Set<string>();
   for (const entry of entries) {
@@ -270,10 +303,10 @@ export function publishedCheckFilter(keys: { ids: string[]; slugs: string[] }): 
  * 公開かどうか分からない物を公開面の HTML に載せないため。音声が出ない日は
  * あっても、記事は今までどおり読める。
  */
-export function keepPublishedEntries(
-  entries: NewsAudioEntry[],
+export function keepPublishedEntries<T extends Pick<NewsAudioEntry, "postId" | "slug">>(
+  entries: T[],
   published: ReadonlyArray<PublishedPost>,
-): NewsAudioEntry[] {
+): T[] {
   const ids = new Set<string>();
   const slugs = new Set<string>();
   for (const post of published) {
@@ -298,7 +331,10 @@ function text(value: unknown): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
-/** The broadcast entry sets `avatar` and, only when known, its `portraitVideoUrl`. */
+/**
+ * The broadcast entry sets `avatar`, and carries `portraitVideoUrl` only when the entry has one —
+ * core never sets it; only `promotePortraitCandidates` (called by the publishing server) does.
+ */
 function withAvatar(current: NewsAudioTrack, entry: NewsAudioEntry): NewsAudioTrack {
   const { portraitVideoUrl: _previous, ...rest } = current;
   return entry.portraitVideoUrl ? { ...rest, avatar: entry.url, portraitVideoUrl: entry.portraitVideoUrl } : { ...rest, avatar: entry.url };
