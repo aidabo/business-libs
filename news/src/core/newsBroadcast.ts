@@ -12,6 +12,11 @@ export type NewsBroadcastArtifact = {
   name?: unknown;
   storageUrl?: unknown;
   metadata?: Record<string, unknown> | null;
+  /**
+   * Phone-sized 1080x1920 sibling of the resolved landscape rendition. Only set
+   * by `resolveBroadcastArtifact` when one is known; absent otherwise.
+   */
+  portraitVideoUrl?: string;
 };
 
 export type NewsBroadcastSelection = {
@@ -56,6 +61,54 @@ export function broadcastCandidatesOf(
   );
 }
 
+/**
+ * The portrait (1080x1920) sibling name of a landscape photo broadcast:
+ * `<key>-photo-avatar.mp4` -> `<key>-photo-avatar-portrait.mp4` and
+ * `<key>-photo-avatar-lipsync-<jobId>.mp4` -> `<key>-photo-avatar-portrait-lipsync-<jobId>.mp4`.
+ * The news-panel `<key>-avatar.mp4` has no portrait sibling (null). One rule for desk and reader.
+ */
+export function portraitSiblingName(itemKey: string, name: string): string | null {
+  const rendition = broadcastRenditionOf(itemKey, name);
+  if (rendition === "photo-slideshow-static") return `${itemKey}-photo-avatar-portrait.mp4`;
+  if (rendition === "photo-slideshow-lipsync") {
+    return `${itemKey}-photo-avatar-portrait-lipsync-${name.slice(`${itemKey}-photo-avatar-lipsync-`.length)}`;
+  }
+  return null;
+}
+
+/** Same substitution on a storage URL: only the last path segment changes (same job folder). */
+function portraitSiblingUrl(itemKey: string, storageUrl: string): string | null {
+  const match = /^(.*\/)([^/?#]+)([?#].*)?$/.exec(storageUrl);
+  if (!match) return null;
+  const sibling = portraitSiblingName(itemKey, decodeURIComponent(match[2]));
+  return sibling ? `${match[1]}${encodeURIComponent(sibling)}${match[3] || ""}` : null;
+}
+
+/** Portrait sibling for an explicit selection (see plan 4.1). `artifacts` is ONE job's artifacts. */
+function selectedPortraitUrl(
+  itemKey: string,
+  selection: NewsBroadcastSelection,
+  artifacts: NewsBroadcastArtifact[],
+): string | null {
+  const name = text(selection.name);
+  const storageUrl = text(selection.storage_url);
+  const rendition = broadcastRenditionOf(itemKey, name);
+  // Lipsync outputs live in the apply job, which readers never see: derive the sibling from the
+  // selected URL. Callers must confirm it exists (HEAD) before showing it.
+  if (rendition === "photo-slideshow-lipsync") return portraitSiblingUrl(itemKey, storageUrl);
+  if (rendition !== "photo-slideshow-static") return null;
+  // Static photo broadcast: only from the same news-read job that holds the selected artifact.
+  const ownsSelection = artifacts.some((artifact) =>
+    artifact && artifact.kind === "video" && text(artifact.name) === name && text(artifact.storageUrl) === storageUrl,
+  );
+  if (!ownsSelection) return null;
+  const sibling = portraitSiblingName(itemKey, name);
+  const portrait = artifacts.find((artifact) =>
+    artifact && artifact.kind === "video" && text(artifact.name) === sibling && Boolean(text(artifact.storageUrl)),
+  );
+  return portrait ? text(portrait.storageUrl) : null;
+}
+
 /** Resolve the public rendition: explicit Post selection first, legacy avatar fallback second. */
 export function resolveBroadcastArtifact(
   itemKey: string,
@@ -69,11 +122,13 @@ export function resolveBroadcastArtifact(
     Boolean(text(selection.storage_url)),
   );
   if (selected) {
+    const portraitVideoUrl = selectedPortraitUrl(itemKey, selected, Array.isArray(artifacts) ? artifacts : []);
     return {
       kind: "video",
       name: selected.name || selected.item_key || itemKey,
       storageUrl: selected.storage_url,
       metadata: {selected: true, adoption: "selected", rendition: selected.rendition || null},
+      ...(portraitVideoUrl ? {portraitVideoUrl} : {}),
     };
   }
 
