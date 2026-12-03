@@ -34,6 +34,14 @@
 
 ## form／component一覧
 
+| component | 保存 | staff宛先 | 顧客への確認 |
+|---|---|---|---|
+| `InquiryForm` | `estate_inquiries` | 物件staff、または`ESTATE_AGENT_INBOX` | 受付確認メール |
+| `RenovationInquiryForm` | `estate_inquiries` | `ESTATE_AGENT_INBOX` | 受付確認メール |
+| `SaleInquiry` | `estate_inquiries` | `agentUserId`で選んだstaff、または`ESTATE_AGENT_INBOX` | 受付確認メール |
+| `AgentCard` | 保存なし | `agentUserId`で選んだstaff、または`ESTATE_AGENT_INBOX` | 確認メール（best-effort） |
+| `InquiryDispatcher` | payloadの送信担当 | endpoint設定次第 | endpoint設定次第 |
+
 ### 1. `InquiryForm`
 
 source: `business-libs/estate/src/InquiryForm.tsx`
@@ -109,7 +117,7 @@ source: `business-libs/estate/src/InquiryDispatcher.tsx`
 
 `estate:inquiry:submitted`をsubscribeし、受け取ったpayloadを指定endpointへPOSTするページutilityである。既定は`POST /api/estate/inquiries`。`bodyWrapKey`を指定すると`{[bodyWrapKey]: [payload]}`で送る。
 
-`InquiryForm`や`SaleInquiry`が直接POSTする構成と二重に置くと二重送信になる可能性があるため、ページの送信責務を一つに決める。component registryではdeprecated扱いである。
+`InquiryForm`はPOST成功後に`estate:inquiry:submitted`をemitする。一方、`SaleInquiry`は既定の`emitOnSubmit=true`でPOST**前**に同じeventをemitする。そのため`SaleInquiry`と`InquiryDispatcher`を併用すると必ず二重送信になる。`SaleInquiry`では`emitOnSubmit=false`にするか、`InquiryDispatcher`を配置しない。component registryではdeprecated扱いである。
 
 ## API別の送信内容と宛先
 
@@ -124,7 +132,22 @@ host route: `jibunsee-react/apps/host/src/app/api/estate/inquiries/route.ts`
 5. DB保存後、staff通知と顧客確認メールをbest-effort送信
 6. `metadata.notifications`へstaff／customerの送信結果を記録
 
-送信される基本payloadは次のとおり。
+UIがPOSTする形（`InquiryForm`／`SaleInquiry`からhostへ）は次のとおり。
+
+```json
+{
+  "name": "顧客名",
+  "email": "顧客email",
+  "phone": "電話番号",
+  "message": "問い合わせ本文",
+  "propertyId": "主物件ID",
+  "propertyIds": ["物件ID"],
+  "properties": [{"id": "物件ID", "title": "表示名", "address": "住所"}],
+  "submittedAt": "ISO日時"
+}
+```
+
+host routeが受け取り、Ghost Content APIへ変換して転送する形は次のとおり。
 
 ```json
 {
@@ -139,7 +162,7 @@ host route: `jibunsee-react/apps/host/src/app/api/estate/inquiries/route.ts`
 }
 ```
 
-`agent_user_id`はrecipient解決専用で、保存前に削除される。
+`agent_user_id`は`SaleInquiry`／`AgentCard`でのみ使うrecipient解決専用値で、保存前に削除される。`InquiryForm`は`agent_user_id`を送らない。
 
 ### `POST /api/estate/agent-contact`
 
@@ -200,21 +223,21 @@ Ghostの`estateAgentContactPublic.add`へ転送し、staff通知を先に送る�
 ### 現在保存されないもの
 
 - 送信時に解決したstaff emailの一覧
-- `SaleInquiry`／`InquiryForm`で送られた`agent_user_id`の履歴
+- `SaleInquiry`／`AgentCard`で送られた`agent_user_id`の履歴
 - `AgentCard`の問い合わせレコード
 
 このため、将来「DBだけで送信先staffを監査する」要件がある場合は、notification時点のrecipient email、resolved user id、解決理由をmetadataまたは専用notification tableへ保存する必要がある。これは現実装の説明ではなく、追加設計の候補である。
 
 ## 参照元
 
-- UI package: `11-business/estate/src/InquiryForm.tsx`
-- UI package: `11-business/estate/src/RenovationInquiryForm.tsx`
-- UI package: `11-business/estate/src/SaleInquiry.tsx`
-- UI package: `11-business/estate/src/AgentCard.tsx`
-- UI package: `11-business/estate/src/InquiryDispatcher.tsx`
-- host API: `01-ghost-front-estate/apps/host/src/app/api/estate/inquiries/route.ts`
-- host API: `01-ghost-front-estate/apps/host/src/app/api/estate/agent-contact/route.ts`
-- host API: `01-ghost-front-estate/apps/host/src/app/api/estate/staff-users/route.ts`
-- Ghost endpoint: `00-Ghost-5.116.2/ghost/core/core/server/api/endpoints/estate-inquiries-public.js`
-- Ghost endpoint: `00-Ghost-5.116.2/ghost/core/core/server/api/endpoints/estate-agent-contact-public.js`
-- Ghost schema: `00-Ghost-5.116.2/ghost/core/core/server/data/schema/schema.js`
+- UI package（repository `business-libs`）: `estate/src/InquiryForm.tsx`
+- UI package（repository `business-libs`）: `estate/src/RenovationInquiryForm.tsx`
+- UI package（repository `business-libs`）: `estate/src/SaleInquiry.tsx`
+- UI package（repository `business-libs`）: `estate/src/AgentCard.tsx`
+- UI package（repository `business-libs`）: `estate/src/InquiryDispatcher.tsx`
+- host API（repository `jibunsee-react`）: `apps/host/src/app/api/estate/inquiries/route.ts`
+- host API（repository `jibunsee-react`）: `apps/host/src/app/api/estate/agent-contact/route.ts`
+- host API（repository `jibunsee-react`）: `apps/host/src/app/api/estate/staff-users/route.ts`
+- Ghost endpoint（repository `Ghost`）: `ghost/core/core/server/api/endpoints/estate-inquiries-public.js`
+- Ghost endpoint（repository `Ghost`）: `ghost/core/core/server/api/endpoints/estate-agent-contact-public.js`
+- Ghost schema（repository `Ghost`）: `ghost/core/core/server/data/schema/schema.js`
