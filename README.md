@@ -43,7 +43,7 @@ portal/  publish/  person/
 ```
 
 各パッケージは Vite のライブラリモードでビルドし、`dist/` に出す（`dist/` は git に入れない）。
-`docs/` の中身: [docs/i18n-progress.md](docs/i18n-progress.md)（翻訳の対応の記録）。
+`docs/` の中身: [docs/i18n-progress.md](docs/i18n-progress.md)（翻訳の対応の記録）、[docs/estate-inquiry-routing.md](docs/estate-inquiry-routing.md)（estate問い合わせの送信先・返信先）。
 
 ## 開発の手順
 

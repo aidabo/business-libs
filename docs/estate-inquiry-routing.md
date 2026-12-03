@@ -21,6 +21,8 @@
 
 したがって、通常はstaffのメールclientで「返信」を押せば顧客へ返信できる。staff自身のメールアドレスを本文へ表示する設計ではない。受信したstaff mailboxが宛先なので、返信先としてstaff自身のアドレスを本文に書く必要はない。
 
+逆に、顧客へ送る受付確認メールは`to=顧客email`で、担当staffを`Reply-To`へ設定していない。顧客が受付確認メールへ返信した場合、担当staffではなくGhostMailerの既定送信元／mail設定へ届く可能性がある。顧客から担当staffへ直接返信させる要件は、別途`Reply-To=staff email`または本文内の担当窓口emailを設計する必要がある。
+
 ### 実際に誰へ送ったかは、現在のDBだけでは完全には監査できない
 
 現在の実装には次の制限がある。
@@ -40,7 +42,7 @@
 | `RenovationInquiryForm` | `estate_inquiries` | `ESTATE_AGENT_INBOX` | 受付確認メール |
 | `SaleInquiry` | `estate_inquiries` | `agentUserId`で選んだstaff、または`ESTATE_AGENT_INBOX` | 受付確認メール |
 | `AgentCard` | 保存なし | `agentUserId`で選んだstaff、または`ESTATE_AGENT_INBOX` | 確認メール（best-effort） |
-| `InquiryDispatcher` | payloadの送信担当 | endpoint設定次第 | endpoint設定次第 |
+| `InquiryDispatcher`（deprecated・送信utility） | — | endpoint設定次第 | endpoint設定次第 |
 
 ### 1. `InquiryForm`
 
@@ -132,7 +134,7 @@ host route: `jibunsee-react/apps/host/src/app/api/estate/inquiries/route.ts`
 5. DB保存後、staff通知と顧客確認メールをbest-effort送信
 6. `metadata.notifications`へstaff／customerの送信結果を記録
 
-UIがPOSTする形（`InquiryForm`／`SaleInquiry`からhostへ）は次のとおり。
+`InquiryForm`がhostへPOSTする形は次のとおり。`propertyPrice`／`propertyAddress`や`properties[].price`など、表にない項目もあり得るため、これは主要項目の例である。
 
 ```json
 {
@@ -144,6 +146,24 @@ UIがPOSTする形（`InquiryForm`／`SaleInquiry`からhostへ）は次のと�
   "propertyIds": ["物件ID"],
   "properties": [{"id": "物件ID", "title": "表示名", "address": "住所"}],
   "submittedAt": "ISO日時"
+}
+```
+
+`SaleInquiry`がhostへPOSTする形は別で、物件IDリストではなく、査定固有の入力を送る。
+
+```json
+{
+  "name": "顧客名",
+  "email": "顧客email",
+  "phone": "電話番号",
+  "address": "査定物件住所",
+  "propertyType": "house",
+  "approxSqm": "70",
+  "message": "査定依頼の本文",
+  "promoCode": "任意",
+  "source": "sale-assessment",
+  "inquiry_type": "valuation",
+  "agent_user_id": "opaque Ghost user id"
 }
 ```
 
