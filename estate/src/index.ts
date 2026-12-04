@@ -971,7 +971,7 @@ export const EstateDefaultProps = {
           type: "string",
           title: "問い合わせ担当者",
           description:
-            "「お問い合わせ」の送信先担当者をGhostユーザーから選択します。宛先メールはサーバー側でこのIDから解決され、カードには表示されず訪問者からは変更できません。未設定の場合は環境変数 ESTATE_AGENT_INBOX が使われます。",
+            "「お問い合わせ」の送信先担当者を管理画面のStaff（担当者）一覧から選択します。宛先メールはサーバー側でこのIDから解決され、カードには表示されず訪問者からは変更できません。未設定の場合は環境変数 ESTATE_AGENT_INBOX が使われます。",
           "x-dynamic-select": true,
           "x-options-url": "/ghost/api/admin/estate/staff-users",
           "x-options-root": "staffusers",
@@ -1023,7 +1023,7 @@ export const EstateDefaultProps = {
           type: "string",
           title: "問い合わせ担当者",
           description:
-            "問い合わせメールの送信先をGhostユーザーから選択します。宛先メールはサーバー側でこのIDから解決され、訪問者には公開されません。未設定の場合は物件担当者、またはESTATE_AGENT_INBOXが使われます。",
+            "問い合わせメールの送信先を管理画面のStaff（担当者）一覧から選択します。宛先メールはサーバー側でこのIDから解決され、訪問者には公開されません。未設定の場合は物件担当者、またはESTATE_AGENT_INBOXが使われます。",
           "x-dynamic-select": true,
           "x-options-url": "/ghost/api/admin/estate/staff-users",
           "x-options-root": "staffusers",
@@ -1069,7 +1069,7 @@ export const EstateDefaultProps = {
           type: "string",
           title: "相談担当者",
           description:
-            "問い合わせメールの送信先をGhostユーザーから選択します。宛先メールはサーバー側でこのIDから解決され、訪問者には公開されません。未設定の場合はESTATE_AGENT_INBOXが使われます。",
+            "問い合わせメールの送信先を管理画面のStaff（担当者）一覧から選択します。宛先メールはサーバー側でこのIDから解決され、訪問者には公開されません。未設定の場合はESTATE_AGENT_INBOXが使われます。",
           "x-dynamic-select": true,
           "x-options-url": "/ghost/api/admin/estate/staff-users",
           "x-options-root": "staffusers",
@@ -1321,7 +1321,7 @@ export const EstateDefaultProps = {
           type: "string",
           title: "査定担当者",
           description:
-            "査定依頼メールの送信先をGhostユーザーから選択します。宛先メールはサーバー側でこのIDから解決され、訪問者には公開されません。未設定の場合は環境変数 ESTATE_AGENT_INBOX が使われます。",
+            "査定依頼メールの送信先を管理画面のStaff（担当者）一覧から選択します。宛先メールはサーバー側でこのIDから解決され、訪問者には公開されません。未設定の場合は環境変数 ESTATE_AGENT_INBOX が使われます。",
           "x-dynamic-select": true,
           "x-options-url": "/ghost/api/admin/estate/staff-users",
           "x-options-root": "staffusers",
