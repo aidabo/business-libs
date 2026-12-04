@@ -78,4 +78,9 @@ for pkg in react react-dom @types/react @types/react-dom vite @vitejs/plugin-rea
   link_pkg "packages/business/portal" "$pkg"
 done
 
+# @ghost-next/jichitai
+for pkg in react react-dom @types/react @types/react-dom vite @vitejs/plugin-react vite-plugin-dts tailwindcss autoprefixer; do
+  link_pkg "jichitai" "$pkg"
+done
+
 echo "Done."
