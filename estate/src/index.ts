@@ -1006,6 +1006,7 @@ export const EstateDefaultProps = {
     title: "Interested in this property?",
     submitLabel: "Send Message",
     endpoint: "/api/estate/inquiries",
+    agentUserId: "",
     selectedPropertyIdKey: "estate.selectedPropertyId",
     inquiryPropertiesKey: "estate.inquiry.properties",
     // Explicit schema so the auto-generator doesn't mis-type fields. Without it
@@ -1018,6 +1019,17 @@ export const EstateDefaultProps = {
       properties: {
         title: { type: "string", title: "タイトル" },
         submitLabel: { type: "string", title: "送信ボタン" },
+        agentUserId: {
+          type: "string",
+          title: "問い合わせ担当者",
+          description:
+            "問い合わせメールの送信先をGhostユーザーから選択します。宛先メールはサーバー側でこのIDから解決され、訪問者には公開されません。未設定の場合は物件担当者、またはESTATE_AGENT_INBOXが使われます。",
+          "x-dynamic-select": true,
+          "x-options-url": "/ghost/api/admin/estate/staff-users",
+          "x-options-root": "staffusers",
+          "x-options-value": "id",
+          "x-options-label": "label",
+        },
         endpoint: {
           type: "string",
           title: "送信APIエンドポイント",
@@ -1045,6 +1057,7 @@ export const EstateDefaultProps = {
     description: "リフォーム・リノベーションのご希望をお聞かせください。現地調査・お見積りは無料です。",
     submitLabel: "無料相談を申し込む",
     endpoint: "/api/estate/inquiries",
+    agentUserId: "",
     __schema: {
       type: "object",
       title: "RenovationInquiryForm",
@@ -1052,6 +1065,17 @@ export const EstateDefaultProps = {
         title: { type: "string", title: "タイトル" },
         description: { type: "string", title: "説明" },
         submitLabel: { type: "string", title: "送信ボタン" },
+        agentUserId: {
+          type: "string",
+          title: "相談担当者",
+          description:
+            "問い合わせメールの送信先をGhostユーザーから選択します。宛先メールはサーバー側でこのIDから解決され、訪問者には公開されません。未設定の場合はESTATE_AGENT_INBOXが使われます。",
+          "x-dynamic-select": true,
+          "x-options-url": "/ghost/api/admin/estate/staff-users",
+          "x-options-root": "staffusers",
+          "x-options-value": "id",
+          "x-options-label": "label",
+        },
         endpoint: {
           type: "string",
           title: "送信APIエンドポイント",

@@ -15,6 +15,8 @@ export interface InquiryFormProps {
   submitLabel?: string;
   /** API endpoint the inquiry is POSTed to (saved to estate_inquiries). */
   endpoint?: string;
+  /** Optional opaque Ghost staff user id; recipient email is resolved server-side. */
+  agentUserId?: string;
   selectedPropertyIdKey?: string;
   inquiryPropertiesKey?: string;
   backgroundColor?: string;
@@ -28,6 +30,7 @@ const InquiryForm: React.FC<InquiryFormProps> = ({
   title,
   submitLabel,
   endpoint = "/api/estate/inquiries",
+  agentUserId = "",
   selectedPropertyIdKey = ESTATE_STATE_KEYS.selectedPropertyId,
   inquiryPropertiesKey = ESTATE_STATE_KEYS.inquiryProperties,
   backgroundColor,
@@ -175,11 +178,14 @@ const InquiryForm: React.FC<InquiryFormProps> = ({
     setFieldErrors({});
     setStatus("loading");
 
-    const payload = buildInquiryEventPayload(
-      param,
-      currentProperty || (selectedId ? { id: selectedId } : null),
-      inquiryProperties,
-    );
+    const payload = {
+      ...buildInquiryEventPayload(
+        param,
+        currentProperty || (selectedId ? { id: selectedId } : null),
+        inquiryProperties,
+      ),
+      agent_user_id: agentUserId || null,
+    };
 
     try {
       // Save the inquiry via the API and only show success once it is persisted.
