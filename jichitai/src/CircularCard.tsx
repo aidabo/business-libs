@@ -21,12 +21,15 @@ export interface CircularCardProps {
   dateText?: string;
   /** 「読む」の言葉（別の言語にするとき）。 */
   readLabel?: string;
+  /** 開いたときに呼ぶ（Host は既読の送信を渡す）。 */
+  onRead?: (postId: string) => void;
 }
 
 const colorOf = (label: CircularCardLabel) =>
   label === "緊急" ? "#C0392B" : label === "お知らせ" ? "#3F7A46" : "#1F4A7C";
 
-export default function CircularCard({ id, title, url, excerpt = "", label, dateText = "", readLabel }: CircularCardProps) {
+export default function CircularCard({ id, title, url, excerpt = "", label, dateText = "", readLabel, onRead }: CircularCardProps) {
+  const open = () => onRead?.(id);
   const t = useJichitaiT();
   const color = colorOf(label);
   return (
@@ -38,7 +41,7 @@ export default function CircularCard({ id, title, url, excerpt = "", label, date
       <CardCap color={color}>{label}</CardCap>
       <div className="flex h-full flex-col gap-2 px-4 pb-3 pt-3.5">
         <h3 className="text-xl font-bold leading-snug">
-          <a className="underline" href={safeHref(url)}>
+          <a className="underline" href={safeHref(url)} onClick={open}>
             {title}
           </a>
         </h3>
@@ -57,7 +60,7 @@ export default function CircularCard({ id, title, url, excerpt = "", label, date
           >
             {label}
           </span>
-          <a className="font-bold underline" href={safeHref(url)}>
+          <a className="font-bold underline" href={safeHref(url)} onClick={open}>
             {readLabel ?? t("jichitai.circularCard.read", "読む")}
           </a>
         </div>
