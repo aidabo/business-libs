@@ -7,6 +7,8 @@ export interface RenovationInquiryFormProps {
   description?: string;
   submitLabel?: string;
   endpoint?: string;
+  /** Optional opaque Ghost staff user id; recipient email is resolved server-side. */
+  agentUserId?: string;
   backgroundColor?: string;
   fontSize?: string;
   className?: string;
@@ -19,6 +21,7 @@ const RenovationInquiryForm: React.FC<RenovationInquiryFormProps> = ({
   description = "リフォーム・リノベーションのご希望をお聞かせください。現地調査・お見積りは無料です。",
   submitLabel = "無料相談を申し込む",
   endpoint = "/api/estate/inquiries",
+  agentUserId = "",
   backgroundColor,
   fontSize,
   className = "",
@@ -72,6 +75,7 @@ const RenovationInquiryForm: React.FC<RenovationInquiryFormProps> = ({
           message: details,
           source: "renovation-consultation",
           inquiry_type: "renovation_consultation",
+          agent_user_id: agentUserId || null,
           metadata: { address: form.address, scope: form.scope, budget: form.budget, timing: form.timing },
         }),
       });
