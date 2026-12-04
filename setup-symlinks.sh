@@ -80,7 +80,7 @@ done
 
 # @ghost-next/jichitai
 for pkg in react react-dom @types/react @types/react-dom vite @vitejs/plugin-react vite-plugin-dts tailwindcss autoprefixer; do
-  link_pkg "jichitai" "$pkg"
+  link_pkg "packages/business/jichitai" "$pkg"
 done
 
 echo "Done."

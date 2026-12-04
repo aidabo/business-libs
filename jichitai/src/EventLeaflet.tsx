@@ -1,4 +1,5 @@
 import { jstMonthDay } from "./core/calendar";
+import { isSafeHref, safeHref } from "./core/links";
 import type { EventFlyerFields } from "./core/types";
 import SeasonMotif from "./SeasonMotif";
 
@@ -6,6 +7,28 @@ import SeasonMotif from "./SeasonMotif";
 // 左に朱の日付の欄、右に挿絵、下に「時間・場所・持ち物」と「申し込む」「くわしく」。
 // 日付・時間・場所・持ち物は Post の内部タグ（#日付: など。reader.ts の flyerOf）から。
 // 欄が無い記事は、掲載日を「掲載」として出し、表は出さない（行事の日と取り違えない）。
+
+export interface EventLeafletLabels {
+  time: string;
+  place: string;
+  bring: string;
+  apply: string;
+  details: string;
+  /** 日付が無いときに出す「掲載」。 */
+  posted: string;
+  /** 日付も掲載日も無いときに出す「行事」。 */
+  event: string;
+}
+
+const DEFAULT_LABELS: EventLeafletLabels = {
+  time: "時間",
+  place: "場所",
+  bring: "持ち物",
+  apply: "申し込む",
+  details: "くわしく",
+  posted: "掲載",
+  event: "行事",
+};
 
 export interface EventLeafletProps {
   title: string;
@@ -16,20 +39,11 @@ export interface EventLeafletProps {
   flyer?: EventFlyerFields;
   /** 挿絵の種類（写真が無いとき）。 */
   variant?: number;
+  /** 表示の言葉（別の言語にするとき。渡さないと日本語）。 */
+  labels?: Partial<EventLeafletLabels>;
 }
 
 const WEEKDAY = "日月火水木金土";
-
-// リンクにしてよい URL: http(s) かサイト内のパス（`//host` と `/\host` は外に出るので除く）。
-// 大文字の HTTPS も通す（i フラグ）。
-const SAFE_HREF = /^(?:https?:\/\/|\/(?![\/\\]))/i;
-
-const isSafeHref = (value: string): boolean => SAFE_HREF.test(value);
-
-/** リンクにしてよい URL だけ通す（それ以外は # に落とす）。 */
-function safeHref(value: string): string {
-  return isSafeHref(value) ? value : "#";
-}
 
 /** 申し込みの行き先（URL・サイト内のパスだけ。slug などは記事の #apply に落とす）。 */
 function applyHref(url: string, apply: string | null | undefined): string {
@@ -37,13 +51,14 @@ function applyHref(url: string, apply: string | null | undefined): string {
   return `${safeHref(url)}#apply`;
 }
 
-export default function EventLeaflet({ title, url, excerpt = "", image, publishedAt, flyer, variant = 0 }: EventLeafletProps) {
+export default function EventLeaflet({ title, url, excerpt = "", image, publishedAt, flyer, variant = 0, labels }: EventLeafletProps) {
+  const words = { ...DEFAULT_LABELS, ...labels };
   const eventDay = flyer?.date ? jstMonthDay(flyer.date) : null;
   const postedDay = publishedAt ? jstMonthDay(publishedAt) : null;
   const rows: Array<[string, string]> = [];
-  if (flyer?.time) rows.push(["時間", flyer.time]);
-  if (flyer?.place) rows.push(["場所", flyer.place]);
-  if (flyer?.bring) rows.push(["持ち物", flyer.bring]);
+  if (flyer?.time) rows.push([words.time, flyer.time]);
+  if (flyer?.place) rows.push([words.place, flyer.place]);
+  if (flyer?.bring) rows.push([words.bring, flyer.bring]);
 
   return (
     <li
@@ -60,13 +75,13 @@ export default function EventLeaflet({ title, url, excerpt = "", image, publishe
             </time>
           ) : postedDay ? (
             <span className="flex flex-col items-center">
-              <span className="text-xs tracking-widest">掲載</span>
+              <span className="text-xs tracking-widest">{words.posted}</span>
               <span className="text-2xl leading-tight tabular-nums">
                 {postedDay.month + 1}/{postedDay.day}
               </span>
             </span>
           ) : (
-            <span className="text-sm font-bold tracking-widest">行事</span>
+            <span className="text-sm font-bold tracking-widest">{words.event}</span>
           )}
         </div>
         <div className="flex min-w-0 items-center justify-center bg-gradient-to-b from-[#FBF6EA] to-[#F3EAD6] p-2">
@@ -101,13 +116,13 @@ export default function EventLeaflet({ title, url, excerpt = "", image, publishe
             className="inline-flex min-h-[48px] items-center rounded-[2px] border-2 border-solid border-[#1F4A7C] bg-[#1F4A7C] px-3.5 py-1.5 text-sm font-bold text-white no-underline"
             href={applyHref(url, flyer?.apply)}
           >
-            申し込む
+            {words.apply}
           </a>
           <a
             className="inline-flex min-h-[48px] items-center rounded-[2px] border-2 border-solid border-[#1E1B16] bg-[#FFFCF3] px-3.5 py-1.5 text-sm font-bold text-[#1E1B16] no-underline"
             href={safeHref(url)}
           >
-            くわしく
+            {words.details}
           </a>
         </div>
       </div>

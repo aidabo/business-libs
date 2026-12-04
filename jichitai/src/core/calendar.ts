@@ -25,3 +25,9 @@ export function jstMonthDay(value: string): JstMonthDay | null {
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   return { year, month: month - 1, day, weekday };
 }
+
+/** 祭りの行事か（題名で見る。月を朱にする・「祭」の印に使う）。 */
+const FESTIVAL_TITLE = /祭|盆踊|宵宮|本宮/;
+export const isFestivalTitle = (title: string): boolean => FESTIVAL_TITLE.test(title);
+export const isFestivalMonth = (entries: Array<{ title: string }>): boolean =>
+  entries.some((entry) => isFestivalTitle(entry.title));

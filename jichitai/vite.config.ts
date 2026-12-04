@@ -14,7 +14,8 @@ export default defineConfig({
       name: "inject-use-client",
       generateBundle(_, bundle) {
         for (const chunk of Object.values(bundle)) {
-          if (chunk.type === "chunk" && chunk.isEntry) {
+          // client の部品は本体（jichitai）だけ。core は純関数なので付けない（news と同じ）。
+          if (chunk.type === "chunk" && chunk.isEntry && chunk.name === "jichitai") {
             chunk.code = '"use client";\n' + chunk.code;
           }
         }

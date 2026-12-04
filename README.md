@@ -1,6 +1,6 @@
 # business-libs
 
-ビジネス向けの React 部品ライブラリ（estate / news / portal / publish / person）のリポジトリ。
+ビジネス向けの React 部品ライブラリ（estate / news / portal / publish / jichitai / person）のリポジトリ。
 フロント（[jibunsee-react](https://github.com/aidabo/jibunsee-react)）が `packages/business` としてリンクし、ページビルダー（stackpage）の部品として使う。
 
 **公開リポジトリ**。秘密の値・テナントの実データ・内部の URL を入れない。
@@ -25,6 +25,7 @@
 | `estate` | `@ghost-next/estate` | 不動産のページの部品（物件カード・検索・詳細・問い合わせ・リフォーム など） | `.` → `dist/estate.{js,cjs}`（React の部品）、`./core` → `dist/core.{js,cjs}`（React を使わない整形・View Model） |
 | `news` | `@ghost-next/news` | ニュース（紙面・記事の閲覧・編集デスク） | `.` → `dist/news.{es,cjs}.js`、`./core` → `dist/core.{es,cjs}.js`（React を使わない処理） |
 | `portal` | `@ghost-next/portal` | ポータルの部品（お知らせ・リンク集・問い合わせフォーム・ファイル一覧 など） | `.` → `dist/portal.{es,umd}.js` |
+| `jichitai` | `@ghost-next/jichitai` | 自治会の StackPage 部品（回覧のカード・行事のチラシ・年間の予定・行事の写真・会費の状況） | `.` → `dist/jichitai.{js,cjs}`、`./core` → `dist/core.{js,cjs}`（日付の表示など React を使わない処理） |
 | `publish` | `@ghost-next/publish` | 出版・ニュース・自治体向けの部品（記事カード・紙面ヘッダ・連載・イベント など） | `.` → `dist/publish.{es,umd}.js`、`./src/sample-pages`（サンプルページ。**ソースのまま**読まれる） |
 | `person` | `@ghost-next/person` | 人物・年表・エピソードの部品 | `.` → `dist/person.{es,umd}.js` |
 
@@ -34,12 +35,12 @@
 ## 中の構成
 
 ```
-package.json        ルート。workspaces は estate / news / portal / publish（person は入っていない）
+package.json        ルート。workspaces は estate / news / portal / publish / jichitai（person は入っていない）
 setup-symlinks.sh   依存の解決のためのリンクを作る（下の節）
 docs/               このリポジトリの作業記録（i18n-progress.md）
 estate/             src/（部品）、src/core/（React なしの処理）、src/api/、scripts/seed-pages.ts、data/db.json、CLAUDE.md
 news/               src/reader・desk・core・adapter・shared
-portal/  publish/  person/
+portal/  publish/  jichitai/  person/
 ```
 
 各パッケージは Vite のライブラリモードでビルドし、`dist/` に出す（`dist/` は git に入れない）。
