@@ -99,7 +99,7 @@ bash packages/business/setup-symlinks.sh            # リンク経由で実行�
 # または root を渡す: bash ~/work/legacy/11-business/setup-symlinks.sh ~/work/legacy/01-ghost-front
 ```
 
-先に `yarn install` が要る（root の `node_modules` が無いと止まる）。リンクするのは estate と portal だけ。
+先に `yarn install` が要る（root の `node_modules` が無いと止まる）。リンクするのは estate・portal・jichitai。
 
 ## 決まり・注意
 

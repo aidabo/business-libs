@@ -9,8 +9,10 @@ import EventLeaflet from "./EventLeaflet";
 import FeeStatusCard from "./FeeStatusCard";
 import PhotoGrid from "./PhotoGrid";
 import type { MemberFees } from "./core/fees";
+import { JichitaiProvider } from "./contexts/JichitaiContext";
 
 export { CircularCard, EventLeaflet, EventCalendarCard, FeeStatusCard, PhotoGrid };
+export { JichitaiProvider, useJichitaiT, type JichitaiTranslate } from "./contexts/JichitaiContext";
 export { jstMonthDay } from "./core/calendar";
 export { safeHref } from "./core/links";
 export type { EventFlyerFields } from "./core/types";
@@ -70,6 +72,7 @@ const FEES: MemberFees = {
 };
 
 export const JichitaiComponents = {
+  JichitaiProvider,
   CircularCard,
   EventLeaflet,
   EventCalendar: EventCalendarCard,

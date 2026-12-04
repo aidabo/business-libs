@@ -1,5 +1,6 @@
 import { isFestivalMonth, jstMonthDay } from "./core/calendar";
 import { safeHref } from "./core/links";
+import { useJichitaiT } from "./contexts/JichitaiContext";
 
 // EventCalendar（公開の年間予定）。見本 jichitai-home.html の祭りの帯の「年間の予定」。
 // 12 か月（4 月始まり）の紙の帯。行事のある月は朱の枠。データは外から渡す。
@@ -21,24 +22,27 @@ export interface EventCalendarCardProps {
   moreHref?: string;
 }
 
-export default function EventCalendarCard({ fiscalYear, months, emptyText = "いま公開されている予定はありません。", moreHref }: EventCalendarCardProps) {
+export default function EventCalendarCard({ fiscalYear, months, emptyText, moreHref }: EventCalendarCardProps) {
+  const t = useJichitaiT();
   const hasEntries = months.some((month) => month.entries.length > 0);
   return (
     <article data-component="EventCalendar" className="flex h-full min-w-0 flex-col border-2 border-solid border-[#1E1B16] bg-[#FFFCF3] text-[#1E1B16] shadow-[8px_8px_0_rgba(0,0,0,0.28)]">
       <div className="flex flex-wrap items-baseline gap-2 bg-[#C0392B] px-3.5 py-2 text-sm font-bold tracking-[0.12em] text-white">
-        <span>年間の予定</span>
-        <span className="ml-auto text-xs font-normal tracking-normal opacity-90">{fiscalYear} 年度</span>
+        <span>{t("jichitai.eventCalendar.title", "年間の予定")}</span>
+        <span className="ml-auto text-xs font-normal tracking-normal opacity-90">
+          {t("jichitai.eventCalendar.yearSuffix", "{year} 年度").replace("{year}", String(fiscalYear))}
+        </span>
       </div>
       <div className="flex h-full flex-col p-3.5">
         {moreHref ? (
           <div className="mb-2 text-right">
             <a className="text-xs font-bold underline" href={safeHref(moreHref)}>
-              年間の予定へ
+              {t("jichitai.eventCalendar.more", "年間の予定へ")}
             </a>
           </div>
         ) : null}
         {!hasEntries ? (
-          <p className="text-base text-[#4B443A]">{emptyText}</p>
+          <p className="text-base text-[#4B443A]">{emptyText ?? t("jichitai.eventCalendar.empty", "いま公開されている予定はありません。")}</p>
         ) : (
           <ol className="grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
             {months.map((month) => {
@@ -78,7 +82,9 @@ export default function EventCalendarCard({ fiscalYear, months, emptyText = "い
             })}
           </ol>
         )}
-        <p className="mt-3 text-xs text-[#4B443A]">住民向けの行事だけ。理事会・監査などの役員の予定は、役員の机にだけ出します。</p>
+        <p className="mt-3 text-xs text-[#4B443A]">
+          {t("jichitai.eventCalendar.note", "住民向けの行事だけ。理事会・監査などの役員の予定は、役員の机にだけ出します。")}
+        </p>
       </div>
     </article>
   );

@@ -1,5 +1,6 @@
 import { jstMonthDay } from "./core/calendar";
 import { isSafeHref, safeHref } from "./core/links";
+import { useJichitaiT } from "./contexts/JichitaiContext";
 import type { EventFlyerFields } from "./core/types";
 import SeasonMotif from "./SeasonMotif";
 
@@ -52,7 +53,17 @@ function applyHref(url: string, apply: string | null | undefined): string {
 }
 
 export default function EventLeaflet({ title, url, excerpt = "", image, publishedAt, flyer, variant = 0, labels }: EventLeafletProps) {
-  const words = { ...DEFAULT_LABELS, ...labels };
+  const t = useJichitaiT();
+  const words = {
+    time: t("jichitai.eventLeaflet.time", DEFAULT_LABELS.time),
+    place: t("jichitai.eventLeaflet.place", DEFAULT_LABELS.place),
+    bring: t("jichitai.eventLeaflet.bring", DEFAULT_LABELS.bring),
+    apply: t("jichitai.eventLeaflet.apply", DEFAULT_LABELS.apply),
+    details: t("jichitai.eventLeaflet.details", DEFAULT_LABELS.details),
+    posted: t("jichitai.eventLeaflet.posted", DEFAULT_LABELS.posted),
+    event: t("jichitai.eventLeaflet.event", DEFAULT_LABELS.event),
+    ...labels,
+  };
   const eventDay = flyer?.date ? jstMonthDay(flyer.date) : null;
   const postedDay = publishedAt ? jstMonthDay(publishedAt) : null;
   const rows: Array<[string, string]> = [];

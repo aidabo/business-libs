@@ -2,6 +2,7 @@
 
 import CardCap from "./CardCap";
 import { safeHref } from "./core/links";
+import { useJichitaiT } from "./contexts/JichitaiContext";
 
 // 回覧・お知らせ・緊急のカード（見本 jichitai-home.html の紙のカード .sheet）。
 // 頭に色帯（回覧＝藍・お知らせ＝若草・緊急＝朱）、題名は大きく、下に係の印と「読む」。
@@ -25,7 +26,8 @@ export interface CircularCardProps {
 const colorOf = (label: CircularCardLabel) =>
   label === "緊急" ? "#C0392B" : label === "お知らせ" ? "#3F7A46" : "#1F4A7C";
 
-export default function CircularCard({ id, title, url, excerpt = "", label, dateText = "", readLabel = "読む" }: CircularCardProps) {
+export default function CircularCard({ id, title, url, excerpt = "", label, dateText = "", readLabel }: CircularCardProps) {
+  const t = useJichitaiT();
   const color = colorOf(label);
   return (
     <li
@@ -43,7 +45,7 @@ export default function CircularCard({ id, title, url, excerpt = "", label, date
         {dateText ? (
           <p className="text-sm tabular-nums text-[#4B443A]">
             {dateText}
-            <span className="ml-3">全会員</span>
+            <span className="ml-3">{t("jichitai.circularCard.allMembers", "全会員")}</span>
           </p>
         ) : null}
         {excerpt ? <p className="text-sm leading-7 text-[#4B443A]">{excerpt}</p> : null}
@@ -56,7 +58,7 @@ export default function CircularCard({ id, title, url, excerpt = "", label, date
             {label}
           </span>
           <a className="font-bold underline" href={safeHref(url)}>
-            {readLabel}
+            {readLabel ?? t("jichitai.circularCard.read", "読む")}
           </a>
         </div>
       </div>

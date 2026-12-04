@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { jstMonthDay } from "./core/calendar";
 import { safeHref } from "./core/links";
+import { useJichitaiT } from "./contexts/JichitaiContext";
 
 // 行事の写真の升目（見本 jichitai-home.html の「行事の写真」）。
 // 紙に貼った写真（白い縁・4:3・影）に行事名と日付。押すと大きく出る。
@@ -32,7 +33,9 @@ const dateText = (value: string | null | undefined, now: Date): string => {
   return sameYear ? `${day.month + 1}/${day.day}` : `${day.year} ${day.month + 1}/${day.day}`;
 };
 
-export default function PhotoGrid({ photos, fallbackAlt = "行事の写真" }: PhotoGridProps) {
+export default function PhotoGrid({ photos, fallbackAlt }: PhotoGridProps) {
+  const t = useJichitaiT();
+  const altFallback = fallbackAlt ?? t("jichitai.eventPhotoGrid.alt", "行事の写真");
   const [openPhoto, setOpenPhoto] = useState<PhotoGridItem | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   // 描画のたびに「今」を変えない（同じ日付でも SSR と食い違わないように、初回だけで作る）
@@ -78,12 +81,12 @@ export default function PhotoGrid({ photos, fallbackAlt = "行事の写真" }: P
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={src}
-                  alt={photo.name || fallbackAlt}
+                  alt={photo.name || altFallback}
                   loading="lazy"
                   className="aspect-[4/3] w-full object-cover"
                 />
                 <span className="flex items-baseline justify-between gap-1.5 px-1 pt-1.5 text-sm">
-                  <span className="min-w-0 truncate font-bold">{photo.name || fallbackAlt}</span>
+                  <span className="min-w-0 truncate font-bold">{photo.name || altFallback}</span>
                   {when ? (
                     <time dateTime={photo.createdAt ?? undefined} className="shrink-0 tabular-nums text-[#4B443A]">
                       {when}
@@ -100,7 +103,7 @@ export default function PhotoGrid({ photos, fallbackAlt = "行事の写真" }: P
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={openPhoto.name || fallbackAlt}
+          aria-label={openPhoto.name || altFallback}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(30,27,22,0.86)] p-5"
           onClick={(event) => {
             if (event.target === event.currentTarget) setOpenPhoto(null);
@@ -109,7 +112,7 @@ export default function PhotoGrid({ photos, fallbackAlt = "行事の写真" }: P
           <button
             ref={closeRef}
             type="button"
-            aria-label="閉じる"
+            aria-label={t("jichitai.eventPhotoGrid.close", "閉じる")}
             onClick={() => setOpenPhoto(null)}
             className="absolute right-2 top-2 flex min-h-[56px] min-w-[56px] items-center justify-center text-[52px] leading-none text-[#FFFCF3]"
           >
@@ -118,12 +121,12 @@ export default function PhotoGrid({ photos, fallbackAlt = "行事の写真" }: P
           <figure className="m-0 w-full max-w-[640px] border-[3px] border-solid border-[#1E1B16] bg-[#FFFCF3] p-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={openPhoto.url}
-              alt={openPhoto.name || fallbackAlt}
+              src={safeHref(openPhoto.url)}
+              alt={openPhoto.name || altFallback}
               className="block w-full object-contain"
             />
             <figcaption className="pt-2 text-sm">
-              {openPhoto.name || fallbackAlt}
+              {openPhoto.name || altFallback}
               {openPhoto.createdAt ? (
                 <span className="ml-3 tabular-nums text-[#4B443A]">{dateText(openPhoto.createdAt, now)}</span>
               ) : null}
