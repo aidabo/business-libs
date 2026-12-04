@@ -71,6 +71,10 @@ const FEES: MemberFees = {
   ],
 };
 
+// 使い方（Host 側）:
+//   <JichitaiProvider t={(key, fallback) => i18n.t(key) === key ? fallback : i18n.t(key)}>
+//     <CircularCard ... />
+//   </JichitaiProvider>
 export const JichitaiComponents = {
   JichitaiProvider,
   CircularCard,
@@ -86,7 +90,7 @@ export const JichitaiDefaultProps = {
     title: "12月の自治会だより",
     url: "/article/sample",
     excerpt: "年末のごみ収集の日程と、年末年始の当番をお知らせします。",
-    label: "回覧",
+    label: "circular",
     dateText: "11月28日",
     _componentDesc: "component.jichitai.circularCard.desc",
   },

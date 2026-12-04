@@ -9,7 +9,14 @@ import { useJichitaiT } from "./contexts/JichitaiContext";
 // 押すと記事を開き、会員は既読を送る（CircularReadLink）。
 // props だけで描く。data-component は StackPage の部品名。
 
-export type CircularCardLabel = "回覧" | "お知らせ" | "緊急";
+/** 表示の種類（言葉は Provider の t で決める。circular=回覧・notice=お知らせ・urgent=緊急）。 */
+export type CircularCardLabel = "circular" | "notice" | "urgent";
+
+const LABEL_FALLBACK: Record<CircularCardLabel, string> = {
+  circular: "回覧",
+  notice: "お知らせ",
+  urgent: "緊急",
+};
 
 export interface CircularCardProps {
   id: string;
@@ -26,19 +33,20 @@ export interface CircularCardProps {
 }
 
 const colorOf = (label: CircularCardLabel) =>
-  label === "緊急" ? "#C0392B" : label === "お知らせ" ? "#3F7A46" : "#1F4A7C";
+  label === "urgent" ? "#C0392B" : label === "notice" ? "#3F7A46" : "#1F4A7C";
 
 export default function CircularCard({ id, title, url, excerpt = "", label, dateText = "", readLabel, onRead }: CircularCardProps) {
   const open = () => onRead?.(id);
   const t = useJichitaiT();
   const color = colorOf(label);
+  const labelText = t(`jichitai.circularCard.label.${label}`, LABEL_FALLBACK[label]);
   return (
     <li
       data-component="CircularCard"
       data-post-id={id}
       className="flex min-w-0 flex-col border-2 border-solid border-[#1E1B16] bg-[#FFFCF3] shadow-[6px_6px_0_rgba(30,27,22,0.14)]"
     >
-      <CardCap color={color}>{label}</CardCap>
+      <CardCap color={color}>{labelText}</CardCap>
       <div className="flex h-full flex-col gap-2 px-4 pb-3 pt-3.5">
         <h3 className="text-xl font-bold leading-snug">
           <a className="underline" href={safeHref(url)} onClick={open}>
@@ -58,7 +66,7 @@ export default function CircularCard({ id, title, url, excerpt = "", label, date
             className="border-2 border-solid px-2 text-xs font-bold tracking-widest"
             style={{ borderColor: color, color }}
           >
-            {label}
+            {labelText}
           </span>
           <a className="font-bold underline" href={safeHref(url)} onClick={open}>
             {readLabel ?? t("jichitai.circularCard.read", "読む")}

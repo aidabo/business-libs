@@ -12,7 +12,7 @@ export default function FeeStatusCard({
   signinHref,
 }: {
   fees: MemberFees;
-  /** {t("jichitai.feeStatus.signin", "会員ログイン")}の行き先（渡さなければリンクを出さない）。 */
+  /** 会員ログインの行き先（渡さなければリンクを出さない）。 */
   signinHref?: string;
 }) {
   const t = useJichitaiT();
