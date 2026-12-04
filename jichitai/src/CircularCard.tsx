@@ -12,18 +12,31 @@ import { useJichitaiT } from "./contexts/JichitaiContext";
 /** 表示の種類（言葉は Provider の t で決める。circular=回覧・notice=お知らせ・urgent=緊急）。 */
 export type CircularCardLabel = "circular" | "notice" | "urgent";
 
+// 2026-12-04 より前の保存データは日本語の表示値がそのまま入っている。キーに読み替える。
+type LegacyLabel = "回覧" | "お知らせ" | "緊急";
+const LEGACY_KEY: Record<LegacyLabel, CircularCardLabel> = {
+  回覧: "circular",
+  お知らせ: "notice",
+  緊急: "urgent",
+};
+
+export type CircularCardLabelInput = CircularCardLabel | LegacyLabel;
+
 const LABEL_FALLBACK: Record<CircularCardLabel, string> = {
   circular: "回覧",
   notice: "お知らせ",
   urgent: "緊急",
 };
 
+const keyOf = (label: CircularCardLabelInput): CircularCardLabel => LEGACY_KEY[label as LegacyLabel] ?? (label as CircularCardLabel);
+
 export interface CircularCardProps {
   id: string;
   title: string;
   url: string;
   excerpt?: string;
-  label: CircularCardLabel;
+  /** circular / notice / urgent（古い保存値の「回覧」なども受け付ける）。 */
+  label: CircularCardLabelInput;
   /** 掲載日（整形済み。「11月28日」など）。 */
   dateText?: string;
   /** 「読む」の言葉（別の言語にするとき）。 */
@@ -38,8 +51,9 @@ const colorOf = (label: CircularCardLabel) =>
 export default function CircularCard({ id, title, url, excerpt = "", label, dateText = "", readLabel, onRead }: CircularCardProps) {
   const open = () => onRead?.(id);
   const t = useJichitaiT();
-  const color = colorOf(label);
-  const labelText = t(`jichitai.circularCard.label.${label}`, LABEL_FALLBACK[label]);
+  const key = keyOf(label);
+  const color = colorOf(key);
+  const labelText = t(`jichitai.circularCard.label.${key}`, LABEL_FALLBACK[key]);
   return (
     <li
       data-component="CircularCard"
