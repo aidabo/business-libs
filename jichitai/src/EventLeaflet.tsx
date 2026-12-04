@@ -20,10 +20,15 @@ export interface EventLeafletProps {
 
 const WEEKDAY = "日月火水木金土";
 
+/** リンクにしてよい URL（http(s) かサイト内のパスだけ。それ以外は # に落とす）。 */
+function safeHref(value: string): string {
+  return /^(https?:\/\/|\/)/.test(value) ? value : "#";
+}
+
 /** 申し込みの行き先（URL・サイト内のパスだけ。slug などは記事の #apply に落とす）。 */
 function applyHref(url: string, apply: string | null | undefined): string {
   if (apply && /^(https?:\/\/|\/)/.test(apply)) return apply;
-  return `${url}#apply`;
+  return `${safeHref(url)}#apply`;
 }
 
 export default function EventLeaflet({ title, url, excerpt = "", image, publishedAt, flyer, variant = 0 }: EventLeafletProps) {
@@ -70,7 +75,7 @@ export default function EventLeaflet({ title, url, excerpt = "", image, publishe
 
       <div className="flex h-full flex-col gap-1.5 px-4 pb-3.5 pt-3">
         <h3 className="text-xl font-bold leading-snug">
-          <a className="underline" href={url}>
+          <a className="underline" href={safeHref(url)}>
             {title}
           </a>
         </h3>
@@ -94,7 +99,7 @@ export default function EventLeaflet({ title, url, excerpt = "", image, publishe
           </a>
           <a
             className="inline-flex min-h-[48px] items-center rounded-[2px] border-2 border-solid border-[#1E1B16] bg-[#FFFCF3] px-3.5 py-1.5 text-sm font-bold text-[#1E1B16] no-underline"
-            href={url}
+            href={safeHref(url)}
           >
             くわしく
           </a>
