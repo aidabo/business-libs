@@ -20,14 +20,20 @@ export interface EventLeafletProps {
 
 const WEEKDAY = "日月火水木金土";
 
-/** リンクにしてよい URL（http(s) かサイト内のパスだけ。それ以外は # に落とす）。 */
+// リンクにしてよい URL: http(s) かサイト内のパス（`//host` と `/\host` は外に出るので除く）。
+// 大文字の HTTPS も通す（i フラグ）。
+const SAFE_HREF = /^(?:https?:\/\/|\/(?![\/\\]))/i;
+
+const isSafeHref = (value: string): boolean => SAFE_HREF.test(value);
+
+/** リンクにしてよい URL だけ通す（それ以外は # に落とす）。 */
 function safeHref(value: string): string {
-  return /^(https?:\/\/|\/)/.test(value) ? value : "#";
+  return isSafeHref(value) ? value : "#";
 }
 
 /** 申し込みの行き先（URL・サイト内のパスだけ。slug などは記事の #apply に落とす）。 */
 function applyHref(url: string, apply: string | null | undefined): string {
-  if (apply && /^(https?:\/\/|\/)/.test(apply)) return apply;
+  if (apply && isSafeHref(apply)) return apply;
   return `${safeHref(url)}#apply`;
 }
 
