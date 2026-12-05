@@ -28,7 +28,7 @@
 現在の実装には次の制限がある。
 
 - `/api/estate/inquiries`のtop-level `agent_user_id`は送信時のstaff解決後に列として保存されない。AgentCard経路は`agent_contact` metadataにopaque idを保存する
-- notification metadataにはstaffの実メールアドレスではなく、主に`recipients`件数と成功／失敗状態が保存される
+- notification metadataにはrecipient件数・成功／失敗状態に加え、顧客返信用の代表宛先が保存される。ただしstaff通知の全recipient一覧は保存されない
 - staff通知の全recipient一覧はDBへ保存せず、customer reply用の代表recipientをmetadataへ保存する
 - staff割当が後から変更されても、保存済みのcustomer `replyTo`は再送時に優先される
 
@@ -94,7 +94,7 @@ source: `business-libs/estate/src/SaleInquiry.tsx`
 
 入力は`name`, `email`, `phone`, `address`, `propertyType`, `approxSqm`, `message`。送信時に`inquiry_type: valuation`、`source: sale-assessment`、`agent_user_id`を付ける。物件査定のmessageは住所・種別・面積・promo codeなどを含む形へ整形される。
 
-宛先staffは`agent_user_id`からserver-sideでactive Ghost userのemailへ解決される。`agent_user_id`自体は保存前に除去されるため、後からDBだけで「当時選んだstaff」を確実に復元できない。
+宛先staffは`agent_user_id`からserver-sideでactive Ghost userのemailへ解決される。`agent_user_id`自体は`estate_inquiries`の列へ保存されないが、実際に使ったcustomer `replyTo`はmetadataから復元できる。
 
 ### 4. `AgentCard`
 
@@ -182,7 +182,7 @@ host routeが受け取り、Ghost Content APIへ変換して転送する形は�
 }
 ```
 
-`agent_user_id`は`SaleInquiry`／`AgentCard`でのみ使うrecipient解決専用値で、保存前に削除される。`InquiryForm`は`agent_user_id`を送らない。
+`agent_user_id`は`SaleInquiry`／`AgentCard`でのみ使うrecipient解決専用値である。`/api/estate/inquiries`では列保存前に除去され、`/api/estate/agent-contact`では`agent_contact` metadataにopaque idとして保存される。`InquiryForm`は`agent_user_id`を送らない。
 
 ### `POST /api/estate/agent-contact`
 
@@ -240,12 +240,21 @@ Ghostの`estateAgentContactPublic.add`へ転送し、staff通知を先に送る�
 
 `property_id`と`users.id`を結ぶ。`is_primary=true`のstaffを優先し、primaryが無ければその物件のstaffを使う。
 
+### metadataの保存先
+
+| 経路 | 保存される代表宛先／状態 | 保存されないもの |
+|---|---|---|
+| `/api/estate/inquiries` | `metadata.notifications.customer.replyTo`、staff／customerの成否・件数 | staff通知の全recipient一覧、SaleInquiryの元`agent_user_id` |
+| `/api/estate/agent-contact` | `metadata.recipient_email`、`metadata.agent_user_id`、`inquiry_type=agent_contact` | staff通知の全recipient一覧 |
+
+`AgentCard`の顧客確認メールのReply-Toは、保存された`metadata.recipient_email`と同じ解決済みstaff／fallback宛先である。
+
 ### 現在保存されないもの
 
 - staff通知へ送った全staff emailの一覧
 - 送信時のstaff通知全recipientの履歴
 
-このため、DBからcustomer replyの宛先は確認できるが、「staff通知の全recipient一覧」まで監査する要件がある場合は、notification時点のrecipient email一覧と解決理由を専用notification tableへ保存する必要がある。これは現実装の説明ではなく、追加設計の候補である。
+DBから顧客返信の代表宛先は確認できるが、staff通知の全recipient一覧まで監査する要件がある場合は、notification時点のrecipient email一覧と解決理由を専用notification tableへ保存する必要がある。AgentCardは保存を先に行うため、staffメール送信が失敗しても`estate_inquiries`のレコードは残る。ただし現在はその失敗状態をAgentCardのmetadataへ更新記録していない。
 
 ## 参照元
 
@@ -260,3 +269,4 @@ Ghostの`estateAgentContactPublic.add`へ転送し、staff通知を先に送る�
 - Ghost endpoint（repository `Ghost`）: `ghost/core/core/server/api/endpoints/estate-inquiries-public.js`
 - Ghost endpoint（repository `Ghost`）: `ghost/core/core/server/api/endpoints/estate-agent-contact-public.js`
 - Ghost schema（repository `Ghost`）: `ghost/core/core/server/data/schema/schema.js`
+- 実装PR: [Ghost #152（Reply-To）](https://github.com/aidabo/Ghost/pull/152)、[Ghost #153（AgentCard保存）](https://github.com/aidabo/Ghost/pull/153)
