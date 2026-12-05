@@ -1,7 +1,8 @@
 # business-libs
 
 ビジネス向けの React 部品ライブラリ（estate / news）のリポジトリ。
-portal・publish・person は 2026-12-05 に消した（使っていなかった）。
+portal・publish・person は 2026-12-05 に消した（使っていなかった。フロント側で import・部品の登録・stub・フラグ・Dockerfile の COPY を外したのは
+[jibunsee-react#1112](https://github.com/aidabo/jibunsee-react/pull/1112)。そちらを先にマージする）。
 フロント（[jibunsee-react](https://github.com/aidabo/jibunsee-react)）が `packages/business` としてリンクし、ページビルダー（stackpage）の部品として使う。
 
 **公開リポジトリ**。秘密の値・テナントの実データ・内部の URL を入れない。
@@ -15,6 +16,7 @@ portal・publish・person は 2026-12-05 に消した（使っていなかった
 | [開発の手順](#開発の手順) | 入れる・ビルド・型検査 |
 | [ホストとのつながり](#ホストとのつながり) | リンク、dist の読まれ方、FEATURE フラグ |
 | [setup-symlinks.sh](#setup-symlinkssh) | 依存の解決のためのリンクを作るスクリプト |
+| [パッケージを消す手順](#パッケージを消す手順) | 使わなくなったパッケージの外し方と順番 |
 | [決まり・注意](#決まり注意) | 壊しやすい所 |
 | [レビュー](#レビュー) | PR と cross-review |
 | [詳しい文書](#詳しい文書) | フロント側の文書へのリンク |
@@ -91,6 +93,14 @@ bash packages/business/setup-symlinks.sh            # リンク経由で実行�
 ```
 
 先に `yarn install` が要る（root の `node_modules` が無いと止まる）。リンクするのは estate だけ。
+
+## パッケージを消す手順
+
+1. フロント（jibunsee-react）で、そのパッケージの import・`ComponentsProvider.tsx` の登録・`apps/host/src/lib/*-stub.ts`・
+   `next.config.js` と `scripts/build-profile.sh` のフラグ・`apps/host/package.json` の依存・`.docker/*.Dockerfile` の COPY・i18n のキーを外す PR を出す。
+   `git grep -nE "@ghost-next/<名前>|business/<名前>/"` がコード（文書以外）で 0 件になり、typecheck と next build が通ることを確かめる。
+2. このリポジトリで、フォルダ・ルートの workspaces・`setup-symlinks.sh`・`.gitignore` の `dist` の行・この README の表を外す PR を出す。
+3. マージはフロントが先、こちらが後。そのあとフロントの main で `yarn install` して yarn.lock を入れ直す。
 
 ## 決まり・注意
 
