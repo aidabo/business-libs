@@ -3,9 +3,7 @@
   "private": true,
   "workspaces": [
     "estate",
-    "news",
-    "portal",
-    "publish"
+    "news"
   ],
   "scripts": {
     "build": "yarn workspaces run build",
