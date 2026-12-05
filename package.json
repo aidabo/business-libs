@@ -5,7 +5,8 @@
     "estate",
     "news",
     "portal",
-    "publish"
+    "publish",
+    "jichitai"
   ],
   "scripts": {
     "build": "yarn workspaces run build",
