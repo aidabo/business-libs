@@ -131,7 +131,7 @@ host route: `jibunsee-react/apps/host/src/app/api/estate/inquiries/route.ts`
 2. `propertyIds`／`property_id`を抽出
 3. Ghost Content APIへ`estateinquiries`として転送
 4. Ghostがpublished property、staff、受付番号をserver-sideで解決
-5. DB保存後、staff通知と顧客確認メールをbest-effort送信
+5. DB保存後、staff通知を送り、その後に顧客確認メールをbest-effort送信
 6. `metadata.notifications`へstaff／customerの送信結果を記録
 
 `InquiryForm`がhostへPOSTする形は次のとおり。`propertyPrice`／`propertyAddress`や`properties[].price`など、表にない項目もあり得るため、これは主要項目の例である。
@@ -192,7 +192,7 @@ Ghostの`estateAgentContactPublic.add`へ転送し、staff通知を先に送る�
 
 ### `POST /api/estate/inquiries/:id/resend-confirmation`
 
-顧客確認メールだけを再送する。staffへは再通知しない。emailを訂正した場合は`estate_inquiries.email`を更新し、resend回数をmetadataで制限する。
+顧客確認メールだけを再送する。staffへは再通知しない。`/api/estate/inquiries`経路は保存済み`metadata.notifications.customer.replyTo`を優先して初回と同じ宛先へ送る。emailを訂正した場合は`estate_inquiries.email`を更新し、resend回数をmetadataで制限する。AgentCard（`inquiry_type=agent_contact`）にはこのresend endpointはなく、保存済み`metadata.recipient_email`を運用確認に使う。
 
 ## staff向けメールの実体
 
