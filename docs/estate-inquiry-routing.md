@@ -21,16 +21,16 @@
 
 したがって、通常はstaffのメールclientで「返信」を押せば顧客へ返信できる。staff自身のメールアドレスを本文へ表示する設計ではない。受信したstaff mailboxが宛先なので、返信先としてstaff自身のアドレスを本文に書く必要はない。
 
-逆に、顧客へ送る受付確認メールは`to=顧客email`で、担当staffを`Reply-To`へ設定していない。顧客が受付確認メールへ返信した場合、担当staffではなくGhostMailerの既定送信元／mail設定へ届く可能性がある。顧客から担当staffへ直接返信させる要件は、別途`Reply-To=staff email`または本文内の担当窓口emailを設計する必要がある。
+顧客へ送る受付確認メールは`to=顧客email`で、`Reply-To`は解決した担当staffまたは`ESTATE_AGENT_INBOX`になる。顧客が受付確認メールへ返信すると、担当staff側へ届く。DBの`metadata.notifications.customer.replyTo`にも実際に使った値を保存する。
 
 ### 実際に誰へ送ったかは、現在のDBだけでは完全には監査できない
 
 現在の実装には次の制限がある。
 
-- `agent_user_id`は送信時のstaff解決に使われるが、`estate_inquiries`へ保存する前に削除される
+- `/api/estate/inquiries`のtop-level `agent_user_id`は送信時のstaff解決後に列として保存されない。AgentCard経路は`agent_contact` metadataにopaque idを保存する
 - notification metadataにはstaffの実メールアドレスではなく、主に`recipients`件数と成功／失敗状態が保存される
-- `AgentCard`の直接問い合わせはDBへ問い合わせレコードを保存せず、メール送信だけを行う
-- 後からDBで`estate_property_staff`と`users`をjoinすれば候補staffは分かるが、staff割当が後から変更されると送信時点の実recipientとは一致しない可能性がある
+- staff通知の全recipient一覧はDBへ保存せず、customer reply用の代表recipientをmetadataへ保存する
+- staff割当が後から変更されても、保存済みのcustomer `replyTo`は再送時に優先される
 
 つまり、受信メールのheader／本文が残っていれば返信相手は分かるが、メール自体を失った場合に「その時点でどのstaff mailboxへ送ったか」をDBだけで確実に再現できるとは限らない。この点は現在の実装上の監査限界である。
 
@@ -41,7 +41,7 @@
 | `InquiryForm` | `estate_inquiries` | 物件staff、または`ESTATE_AGENT_INBOX` | 受付確認メール |
 | `RenovationInquiryForm` | `estate_inquiries` | `ESTATE_AGENT_INBOX` | 受付確認メール |
 | `SaleInquiry` | `estate_inquiries` | `agentUserId`で選んだstaff、または`ESTATE_AGENT_INBOX` | 受付確認メール |
-| `AgentCard` | 保存なし | `agentUserId`で選んだstaff、または`ESTATE_AGENT_INBOX` | 確認メール（best-effort） |
+| `AgentCard` | `estate_inquiries`（`agent_contact`） | `agentUserId`で選んだstaff、または`ESTATE_AGENT_INBOX` | 確認メール（best-effort） |
 | `InquiryDispatcher`（deprecated・送信utility） | — | endpoint設定次第 | endpoint設定次第 |
 
 ### 1. `InquiryForm`
@@ -111,7 +111,7 @@ source: `business-libs/estate/src/AgentCard.tsx`
 
 入力は`name`, `name_kana`, `email`, `phone`, `company`, `company_kana`, `message`, `consent`。送信payloadには表示用`agent_name`とopaqueな`agent_user_id`も含む。
 
-`POST /api/estate/agent-contact`はGhostの`estateAgentContactPublic.add`へ転送する。Ghostは`agent_user_id`からactive userのemailを解決し、解決できなければ`ESTATE_AGENT_INBOX`へfallbackする。問い合わせ自体は`estate_inquiries`へ保存されない。
+`POST /api/estate/agent-contact`はGhostの`estateAgentContactPublic.add`へ転送する。Ghostは送信前に`estate_inquiries`へ`inquiry_type: agent_contact`として保存し、`agent_user_id`からactive userのemailを解決する。解決できなければ`ESTATE_AGENT_INBOX`へfallbackする。送信レスポンスには内部metadataを返さない。
 
 ### 5. `InquiryDispatcher`（StackPage互換・deprecated）
 
@@ -219,12 +219,12 @@ Ghostの`estateAgentContactPublic.add`へ転送し、staff通知を先に送る�
 
 ### 返信相手を決める手順
 
-1. 受信メールを開き、`Reply-To`を確認する。通常は顧客emailである
+1. staffが受け取った通知メールでは、`Reply-To`を確認する。通常は顧客emailである
 2. headerが失われている場合は本文の`Email:`を使う
 3. それでも分からない場合は受付番号で`estate_inquiries`を検索する
 4. 物件問い合わせなら`estate_inquiry_properties`→`estate_property_staff`→`users.email`を確認する
-5. 査定の`agent_user_id`は保存されないため、DBだけで送信時の選択staffを確定できない
-6. AgentCardはDB保存がないため、受信メール／mail providerの送信履歴が必要である
+5. 査定の`agent_user_id`自体は`estate_inquiries`の列へ保存されないが、customer `replyTo`はmetadataから確認できる
+6. AgentCardも`estate_inquiries`の`agent_contact`レコードとmetadataに保存される。受信メールを失った場合は保存済み`metadata.recipient_email`を確認する
 
 ## DBで確認できるもの／できないもの
 
@@ -242,11 +242,10 @@ Ghostの`estateAgentContactPublic.add`へ転送し、staff通知を先に送る�
 
 ### 現在保存されないもの
 
-- 送信時に解決したstaff emailの一覧
-- `SaleInquiry`／`AgentCard`で送られた`agent_user_id`の履歴
-- `AgentCard`の問い合わせレコード
+- staff通知へ送った全staff emailの一覧
+- 送信時のstaff通知全recipientの履歴
 
-このため、将来「DBだけで送信先staffを監査する」要件がある場合は、notification時点のrecipient email、resolved user id、解決理由をmetadataまたは専用notification tableへ保存する必要がある。これは現実装の説明ではなく、追加設計の候補である。
+このため、DBからcustomer replyの宛先は確認できるが、「staff通知の全recipient一覧」まで監査する要件がある場合は、notification時点のrecipient email一覧と解決理由を専用notification tableへ保存する必要がある。これは現実装の説明ではなく、追加設計の候補である。
 
 ## 参照元
 
