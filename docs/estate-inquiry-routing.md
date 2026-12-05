@@ -188,7 +188,7 @@ host routeが受け取り、Ghost Content APIへ変換して転送する形は�
 
 host route: `jibunsee-react/apps/host/src/app/api/estate/agent-contact/route.ts`
 
-Ghostの`estateAgentContactPublic.add`へ転送し、staff通知を先に送る。staff通知が失敗するとAPIはerrorになる。顧客確認はbest-effortで、staff通知成功後に失敗してもstaffへの送信結果は成功として返る。
+Ghostの`estateAgentContactPublic.add`へ転送し、保存→staff通知→顧客確認（best-effort）の順で処理する。staff通知が失敗するとAPIはerrorになるが、保存済みの`estate_inquiries`レコードは残る。staff通知が成功した後の顧客確認失敗はbest-effortとして記録する。
 
 ### `POST /api/estate/inquiries/:id/resend-confirmation`
 
