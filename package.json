@@ -4,8 +4,6 @@
   "workspaces": [
     "estate",
     "news",
-    "portal",
-    "publish",
     "jichitai"
   ],
   "scripts": {
