@@ -107,7 +107,7 @@ export const JichitaiDefaultProps = {
     fiscalYear: 2026,
     months: MONTHS,
     emptyText: "いま公開されている予定はありません。",
-    moreHref: "/jichitai/schedule",
+    moreHref: "/jichikai/schedule",
     _componentDesc: "component.jichitai.eventCalendar.desc",
   },
   EventPhotoGrid: {

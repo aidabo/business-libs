@@ -1,6 +1,6 @@
 # business-libs
 
-ビジネス向けの React 部品ライブラリ（estate / news / jichitai）のリポジトリ。
+ビジネス向けの React 部品ライブラリ（estate / news / jichikai）のリポジトリ。
 portal・publish・person は 2026-12-05 に消した（使っていなかった。フロント側で import・部品の登録・stub・フラグ・Dockerfile の COPY を外したのは
 [jibunsee-react#1112](https://github.com/aidabo/jibunsee-react/pull/1112)。そちらを先にマージする）。
 フロント（[jibunsee-react](https://github.com/aidabo/jibunsee-react)）が `packages/business` としてリンクし、ページビルダー（stackpage）の部品として使う。
@@ -27,7 +27,7 @@ portal・publish・person は 2026-12-05 に消した（使っていなかった
 |---|---|---|---|
 | `estate` | `@ghost-next/estate` | 不動産のページの部品（物件カード・検索・詳細・問い合わせ・リフォーム など） | `.` → `dist/estate.{js,cjs}`（React の部品）、`./core` → `dist/core.{js,cjs}`（React を使わない整形・View Model） |
 | `news` | `@ghost-next/news` | ニュース（紙面・記事の閲覧・編集デスク） | `.` → `dist/news.{es,cjs}.js`、`./core` → `dist/core.{es,cjs}.js`（React を使わない処理） |
-| `jichitai` | `@ghost-next/jichitai` | 自治会の StackPage 部品（回覧のカード・行事のチラシ・年間の予定・行事の写真・会費の状況） | `.` → `dist/jichitai.{js,cjs}`、`./core` → `dist/core.{js,cjs}`（日付の表示など React を使わない処理） |
+| `jichikai` | `@ghost-next/jichikai` | 自治会の StackPage 部品（回覧のカード・行事のチラシ・年間の予定・行事の写真・会費の状況） | `.` → `dist/jichikai.{js,cjs}`、`./core` → `dist/core.{js,cjs}`（日付の表示など React を使わない処理） |
 
 各パッケージの `src/index.ts` は、ページビルダーに登録する部品の表 `<Name>Components` と既定の props `<Name>DefaultProps`、
 翻訳を渡す `<Name>Provider` を export する（例: `EstateComponents`・`EstateDefaultProps`・`EstateProvider`）。
@@ -35,12 +35,12 @@ portal・publish・person は 2026-12-05 に消した（使っていなかった
 ## 中の構成
 
 ```
-package.json        ルート。workspaces は estate / news / jichitai
+package.json        ルート。workspaces は estate / news / jichikai
 setup-symlinks.sh   依存の解決のためのリンクを作る（下の節）
 docs/               このリポジトリの作業記録（i18n-progress.md）
 estate/             src/（部品）、src/core/（React なしの処理）、src/api/、scripts/seed-pages.ts、data/db.json、CLAUDE.md
 news/               src/reader・desk・core・adapter・shared
-jichitai/
+jichikai/
 ```
 
 各パッケージは Vite のライブラリモードでビルドし、`dist/` に出す（`dist/` は git に入れない）。
@@ -58,7 +58,7 @@ clone の場所とリンクは [01-workspace](https://github.com/aidabo/jibunsee
 cd ~/work/legacy/01-ghost-front && yarn install
 
 # ビルド（各パッケージの build は `tsc && vite build`。tsc は noEmit で型検査だけ）
-yarn --cwd ~/work/legacy/11-business build          # estate / news / jichitai
+yarn --cwd ~/work/legacy/11-business build          # estate / news / jichikai
 yarn --cwd ~/work/legacy/11-business/estate build   # 1 つだけ
 # フロントの root からは yarn build:estate / build:news もある（build:news はホストの build:news も走らせる）
 
@@ -66,7 +66,7 @@ yarn --cwd ~/work/legacy/11-business/estate build   # 1 つだけ
 npx tsc --noEmit -p .
 ```
 
-- estate・jichitai には `dev`（Vite の開発サーバ）と `preview` もある。news は `build` だけ。
+- estate・jichikai には `dev`（Vite の開発サーバ）と `preview` もある。news は `build` だけ。
 - **テストは無い**（`*.test.ts` は `.gitignore` に入っている）。動きはフロントのテストと画面で確かめる
   （[06](https://github.com/aidabo/jibunsee-react/blob/main/docs/development/06-business-libs-estate.md#ライブラリの変更の流れ)）。
 

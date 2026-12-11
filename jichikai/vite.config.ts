@@ -14,8 +14,8 @@ export default defineConfig({
       name: "inject-use-client",
       generateBundle(_, bundle) {
         for (const chunk of Object.values(bundle)) {
-          // client の部品は本体（jichitai）だけ。core は純関数なので付けない（news と同じ）。
-          if (chunk.type === "chunk" && chunk.isEntry && chunk.name === "jichitai") {
+          // client の部品は本体（jichikai）だけ。core は純関数なので付けない（news と同じ）。
+          if (chunk.type === "chunk" && chunk.isEntry && chunk.name === "jichikai") {
             chunk.code = '"use client";\n' + chunk.code;
           }
         }
@@ -25,10 +25,10 @@ export default defineConfig({
   build: {
     lib: {
       entry: {
-        jichitai: resolve(__dirname, "src/index.ts"),
+        jichikai: resolve(__dirname, "src/index.ts"),
         core: resolve(__dirname, "src/core/index.ts"),
       },
-      name: "Jichitai",
+      name: "Jichikai",
       fileName: (format, entryName) => `${entryName}.${format === "es" ? "js" : "cjs"}`,
     },
     rollupOptions: {

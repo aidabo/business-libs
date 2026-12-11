@@ -4,7 +4,7 @@
   "workspaces": [
     "estate",
     "news",
-    "jichitai"
+    "jichikai"
   ],
   "scripts": {
     "build": "yarn workspaces run build",

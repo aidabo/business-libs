@@ -1,9 +1,9 @@
 {
-  "name": "@ghost-next/jichitai",
+  "name": "@ghost-next/jichikai",
   "version": "0.1.0",
   "type": "module",
-  "main": "./dist/jichitai.cjs",
-  "module": "./dist/jichitai.js",
+  "main": "./dist/jichikai.cjs",
+  "module": "./dist/jichikai.js",
   "types": "./dist/index.d.ts",
   "typesVersions": {
     "*": {
@@ -13,8 +13,8 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/jichitai.js",
-      "require": "./dist/jichitai.cjs"
+      "import": "./dist/jichikai.js",
+      "require": "./dist/jichikai.cjs"
     },
     "./core": {
       "types": "./dist/core/index.d.ts",
