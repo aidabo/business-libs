@@ -32,6 +32,10 @@ portal・publish・person は 2026-12-05 に消した（使っていなかった
 各パッケージの `src/index.ts` は、ページビルダーに登録する部品の表 `<Name>Components` と既定の props `<Name>DefaultProps`、
 翻訳を渡す `<Name>Provider` を export する（例: `EstateComponents`・`EstateDefaultProps`・`EstateProvider`）。
 
+> 旧名 `@ghost-next/jichitai` は使いません。front（jibunsee-react）の `@ghost-next/jichikai` への
+> 切り替え PR を先に（または同時に）マージしてください。公開シンボル `JichitaiProvider`・
+> `JichitaiComponents` などと翻訳キー `jichitai.*` は、互換のため残しています（揃えるのは別 PR）。
+
 ## 中の構成
 
 ```
@@ -94,7 +98,7 @@ bash packages/business/setup-symlinks.sh            # リンク経由で実行�
 # または root を渡す: bash ~/work/legacy/11-business/setup-symlinks.sh ~/work/legacy/01-ghost-front
 ```
 
-先に `yarn install` が要る（root の `node_modules` が無いと止まる）。リンクするのは estate・jichitai。
+先に `yarn install` が要る（root の `node_modules` が無いと止まる）。リンクするのは estate・jichikai。
 
 ## パッケージを消す手順
 
