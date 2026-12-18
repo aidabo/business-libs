@@ -6,6 +6,10 @@
     "news",
     "jichikai"
   ],
+  "resolutions": {
+    "@types/react": "18.3.29",
+    "csstype": "3.2.3"
+  },
   "scripts": {
     "build": "yarn workspaces run build",
     "install:all": "yarn install"
